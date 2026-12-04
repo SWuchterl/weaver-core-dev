@@ -1,0 +1,49 @@
+--- a/scripts/after_run.sh	2026-10-27 19:48:14.000000001 +0100
++++ b/scripts/after_run.sh	2026-10-30 19:26:15.110497130 +0100
+@@ -8,13 +8,13 @@
+ # Log: logs/after_<NET>_<TAG>.log ; last line "ALL DONE" or "ALARM ..."
+ cd /afs/cern.ch/work/s/sewuchte/private/LeptonID/TrainingCode/weaver-core-dev
+ export PATH=/shared/sewuchte/miniconda3/envs/weaver_new_shared/bin:$PATH
+-N=$AR_NET; T=$AR_TAG; VN=$AR_VN; WD=$AR_WD
+-PFX=electron_ParT_$N.ddp4-bs2048-lr7p00e-04.nepoch40.parts2024pq.$T
+-TL=data/filelists/test_parts2024pq_electron_batchX0_20261026
++N=$AR_NET; T=$AR_TAG; VN=$AR_VN; WD=$AR_WD; L=${AR_LEPTON:-electron}  # muon: AR_LEPTON=muon
++PFX=${L}_ParT_$N.ddp4-bs2048-lr7p00e-04.nepoch40.parts2024pq.$T
++TL=$([ $L = muon ] && echo data/filelists/test_parts2024pq_muon_batchX0_20261030 || echo data/filelists/test_parts2024pq_electron_batchX0_20261026)
+ LOG=logs/after_${N}_${T}.log
+-PD=plots_electron/${N}_${T}
++PD=plots_${L}/${N}_${T}
+ log() { echo "$(date '+%F %T') $*" | tee -a $LOG; }
+-COMMON="NET=$N DATASET=parts2024pq RUNTAG=$T NEPOCH=40 SPE=57500000 LRSET=7.00e-04 WARMUP=0.05 BS=2048"
++COMMON="LEPTON=$L NET=$N DATASET=parts2024pq RUNTAG=$T NEPOCH=40 SPE=57500000 LRSET=7.00e-04 WARMUP=0.05 BS=2048"
+ mkdir -p $PD; log "started for $PFX"
+ 
+ # (1)
+@@ -71,10 +71,10 @@
+ log "tests done"
+ 
+ # (5)
+-python3 weaver/weaver/train.py --network-config networks/ParT_electron_$N.py --data-config data/electron_ParT_${N}_pq.yaml \
++python3 weaver/weaver/train.py --network-config networks/ParT_${L}_$N.py --data-config data/${L}_ParT_${N}_pq.yaml \
+     --model-prefix model/$PFX/net_epoch-${BA}_state.pt --export-onnx model/$PFX/epoch$BA/model.onnx > logs/${N}_${T}_export.out 2>&1
+ log "ONNX export epoch $BA: rc $?"
+-python3 scripts/onnx_closure.py networks/ParT_electron_$N.py data/electron_ParT_${N}_pq.yaml model/$PFX/net_epoch-${BA}_state.pt \
++python3 scripts/onnx_closure.py networks/ParT_${L}_$N.py data/${L}_ParT_${N}_pq.yaml model/$PFX/net_epoch-${BA}_state.pt \
+     model/$PFX/epoch$BA/model.onnx $TL/dy2.txt > logs/${N}_${T}_onnx_closure.out 2>&1
+ log "$(grep -E '^ONNX' logs/${N}_${T}_onnx_closure.out | tr '\n' ' ')"
+ 
+@@ -88,11 +88,11 @@
+ for e in $EPOCHS; do
+     [ -f predict/$PFX/epoch$e/pred_dy1.root ] || continue
+     lab=$([ $e = 39 ] && echo "last epoch 39" || echo "epoch $e (best validation $([ $e = $BA ] && echo accuracy || echo loss))")
+-    env LEPTON=electron PRED=predict/$PFX/epoch$e OUTDIR=$PWD/$PD/final_epoch$e MODELDESC="$MD, checkpoint: $lab" \
++    env LEPTON=$L FRIENDS=$([ $L = muon ] && echo none || echo predict/test_friends_batchX0_20261026) PRED=predict/$PFX/epoch$e OUTDIR=$PWD/$PD/final_epoch$e MODELDESC="$MD, checkpoint: $lab" \
+         TESTDESC="$TD" python3 plots_electron/v5aux3_full1/make_all.py logs/$PFX > $PD.final_epoch$e.out 2>&1
+-    env LEPTON=electron PRED=predict/$PFX/epoch$e OUTDIR=$PWD/$PD/final_epoch$e/comparison/previous CMPSET=previous NEWNAME="$N $T" \
++    [ $L = electron ] && env LEPTON=electron PRED=predict/$PFX/epoch$e OUTDIR=$PWD/$PD/final_epoch$e/comparison/previous CMPSET=previous NEWNAME="$N $T" \
+         MODELDESC="$MD, checkpoint: $lab" TESTDESC="$TD" python3 plots_electron/v5aux3_full1/compare_models.py >> $PD.final_epoch$e.out 2>&1
+     log "plots epoch $e: errors $(grep -c Traceback $PD.final_epoch$e.out)"
+-    WWW=/eos/user/s/sewuchte/www/LeptonID/ParT2024_electron/${N}_${T} bash plots_electron/v5aux3_full1/deploy_www.sh $PD/final_epoch$e final_epoch$e >> $LOG 2>&1
++    WWW=/eos/user/s/sewuchte/www/LeptonID/ParT2024_${L}/${N}_${T} bash plots_electron/v5aux3_full1/deploy_www.sh $PD/final_epoch$e final_epoch$e >> $LOG 2>&1
+ done
+ log "ALL DONE"

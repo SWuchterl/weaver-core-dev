@@ -1,0 +1,15 @@
+--- a/scripts/watchdog_run.sh	2026-10-29 19:07:41.000000001 +0100
++++ b/scripts/watchdog_run.sh	2026-10-30 19:26:15.110497130 +0100
+@@ -4,9 +4,9 @@
+ # and the validation from the last validated epoch (2 workers, 2-file byte cache; only below 550 GB). Log: logs/full1_watchdog.log
+ cd /afs/cern.ch/work/s/sewuchte/private/LeptonID/TrainingCode/weaver-core-dev
+ export PATH=/shared/sewuchte/miniconda3/envs/weaver_new_shared/bin:$PATH
+-N=${WD_NET:-v5aux3}; T=${WD_RUNTAG:-full1}
+-PFX=electron_ParT_$N.ddp4-bs2048-lr7p00e-04.nepoch40.parts2024pq.$T
+-SET="GPUS=0,1,2,3 NET=$N YAMLSUFFIX=_pq DATASET=parts2024pq RUNTAG=$T NEPOCH=40 SPE=57500000 LRSET=7.00e-04 WARMUP=0.05 SPLIT=2000 BS=2048"
++N=${WD_NET:-v5aux3}; T=${WD_RUNTAG:-full1}; L=${WD_LEPTON:-electron}; SPE=${WD_SPE:-57500000}  # muon: WD_LEPTON=muon WD_SPE=<n>
++PFX=${L}_ParT_$N.ddp4-bs2048-lr7p00e-04.nepoch40.parts2024pq.$T
++SET="LEPTON=$L GPUS=0,1,2,3 NET=$N YAMLSUFFIX=_pq DATASET=parts2024pq RUNTAG=$T NEPOCH=40 SPE=$SPE LRSET=7.00e-04 WARMUP=0.05 SPLIT=2000 BS=2048"
+ LOG=logs/${N}_${T}_watchdog.log; TN=logs/${N}_${T}_train.nohup; VN=logs/${N}_${T}_val.nohup
+ log() { echo "$(date '+%F %T') $*" >> $LOG; }
+ running() { pgrep -f "[r]un-mode $1.*$PFX" > /dev/null; }

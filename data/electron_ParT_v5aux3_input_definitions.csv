@@ -1,0 +1,249 @@
+group,variable,definition,meaning,source,subtract,multiply,clip_min,clip_max
+cpf,CPF_pt_log,"ln(max(pT / GeV, 1e-8)), pT of the charged PF candidate",Momentum of a nearby charged particle; hard tracks hint at jets or conversion partners.,ele_ntup.py:42,-0.3515,0.9361,-5,5
+cpf,CPF_pt_rel_log,"ln(max(pT_cand / pT_lepton, 1e-8))",Neighbour momentum relative to the electron; isolation-like and conversion-partner information.,LTICP.cc:512,-3.03,0.6861,-5,5
+cpf,CPF_energy_glob_log,"ln(max(E / GeV, 1e-8)), E = candidate energy in the lab frame",Energy of the nearby charged candidate.,ele_ntup.py:47,0.3263,0.8566,-5,5
+cpf,CPF_qrel,"charge_cand * charge_lepton (+1 same sign, -1 opposite sign)",Opposite-sign neighbours hint at conversion partners or lepton pairs.,LTICP.cc:599,,,,
+cpf,CPF_isElectron,"1 if |pdgId| == 11 (PF identification), else 0","Neighbouring PF electron: brem or conversion partner, or a second lepton.",ele_ntup.py:49,,,,
+cpf,CPF_isMuon,"1 if |pdgId| == 13 (PF identification), else 0",Neighbouring PF muon: hints at heavy-flavour decay or a second lepton.,ele_ntup.py:50,,,,
+cpf,CPF_isChargedHadron,"1 if |pdgId| == 211 (PF identification), else 0","Charged hadron nearby: jet activity, typical for fakes and non-prompt electrons.",ele_ntup.py:51,,,,
+cpf,CPF_isLeptonCand,"1 for the charged PF candidate matched to the electron (closest in the PAT footprint), else 0",Marks the electron's own track among the neighbours.,LTICP.cc:598,,,,
+cpf,CPF_inLeptonFootprint,"1 if candidate is in the lepton PF footprint (associatedPackedPFCandidates), else 0",Separates the electron's own PF content from the surroundings.,LTICP.cc:587,,,,
+cpf,CPF_inSV,"1 if the track is a daughter of a secondary vertex within dR < 0.4 of the lepton, else 0",Track from a displaced vertex: heavy-flavour decay signature.,LTICP.cc:597,,,,
+cpf,CPF_fromPV,"PackedCandidate::fromPV(): 0 no PV, 1 loose, 2 tight, 3 used in PV fit",Track compatible with the primary vertex or not (pile-up versus hard process).,ele_ntup.py:53,,,,
+cpf,CPF_puppiWeightNoLep,"PUPPI weight (0..1), computed with leptons removed from the input","Probability that the candidate is from the hard interaction, not pile-up.",ele_ntup.py:52,,,,
+cpf,CPF_dz_asinh,"asinh(dz / 1 cm), dz = longitudinal distance of the track to PV0; 0 without track details",Longitudinal vertex compatibility of the neighbour track.,LTICP.cc:529,4.177e-05,0.4723,-5,5
+cpf,CPF_dzsig_asinh,"asinh(dz / dzError), dimensionless; 0 without track details",Longitudinal impact significance of the neighbour track.,LTICP.cc:531,0.0097,0.1608,-5,5
+cpf,CPF_dxyRes_asinh,"asinh(dxy / 0.02 cm), dxy = transverse IP of the track to the PV ref; 0 without track details","Transverse impact parameter of the neighbour track, scaled to the resolution.",LTICP.cc:520,0.001313,1.261,-10,10
+cpf,CPF_dxysig_asinh,"asinh(dxy / dxyError), dimensionless; 0 without track details",Transverse impact significance; displaced neighbours signal heavy flavour.,LTICP.cc:527,0.003646,0.9438,-10,10
+cpf,CPF_caloFraction,PackedCandidate::caloFraction: (ECAL + HCAL energy) / candidate energy,Calorimeter response of the candidate.,ele_ntup.py:63,0.5,1.852,-5,5
+cpf,CPF_hcalFraction,PackedCandidate::hcalFraction: HCAL share of the calorimeter energy,Hadron-like (HCAL) or EM-like candidate.,ele_ntup.py:55,,,,
+cpf,CPF_lostInnerHits,"PackedCandidate::lostInnerHits(): -1 valid hit in 1st layer, 0 none lost, 1 one lost, 2 more; 0 without track",Missing inner hits of the neighbour track; conversion tracks lose inner hits.,ele_ntup.py:64,,,,
+cpf,CPF_numberOfPixelHits,number of valid pixel hits of the track,Track quality.,ele_ntup.py:54,,,,
+cpf,CPF_trackerLayersWithMeasurement,number of tracker layers with a measurement; 0 without track details,Track quality and length.,ele_ntup.py:56,,,,
+cpf,CPF_qoverp,charge / pT in 1/GeV (not q/p); 0 without track details,Signed inverse transverse momentum of the neighbour track.,ele_ntup.py:59,0.03872,0.4906,-5,5
+cpf,CPF_qdotp_asinh,asinh(charge * pT / 1 GeV); 0 without track details,Signed pT of the neighbour; sign carries the charge.,ele_ntup.py:65,0.1947,0.9975,-5,5
+cpf,CPF_ass,PackedCandidate::pvAssociationQuality() code (0 not reconstructed ... 7 used in fit tight),How well the track is tied to a primary vertex.,ele_ntup.py:61,,,,
+cpf,CPF_chi2_asinh,asinh(chi2 of the best track); 0 without track details,Track fit quality.,ele_ntup.py:66,0,1.688,-10,10
+cpf,CPF_eta_rel,Lepton_eta - eta(candidate),Eta offset of the object from the electron.,LTICP.cc:508,,,,
+cpf,CPF_phi_rel,"dphi(Lepton_phi, phi(candidate)), in rad","Azimuthal offset; sign shows bending side (brem, conversions).",LTICP.cc:507,,,,
+cpf,CPF_dR_lep,"deltaR(electron, candidate)",Distance to the electron; separates shower and footprint from neighbours.,LTICP.cc:509,,,,
+npf,NPF_pt_log,"ln(max(pT / GeV, 1e-8)), pT of the neutral PF candidate",Momentum of a neutral neighbour (photon or neutral hadron).,ele_ntup.py:72,-0.09575,0.9114,-5,5
+npf,NPF_pt_rel_log,"ln(max(pT_cand / pT_lepton, 1e-8))",Neutral energy flow near the electron relative to its pT.,LTICP.cc:512,-2.803,0.6569,-5,5
+npf,NPF_energy_glob_log,"ln(max(E / GeV, 1e-8)), E = candidate energy in the lab frame",Energy of the neutral neighbour.,ele_ntup.py:77,0.3449,0.823,-5,5
+npf,NPF_isPhoton,"1 if |pdgId| == 22, else 0 (0 = neutral hadron)","Photon (brem, pi0) or neutral hadron.",ele_ntup.py:78,,,,
+npf,NPF_inLeptonFootprint,"1 if candidate is in the lepton PF footprint (associatedPackedPFCandidates), else 0",Brem photons attached to the electron.,LTICP.cc:590,,,,
+npf,NPF_caloFraction,PackedCandidate::caloFraction: (ECAL + HCAL energy) / candidate energy,Calorimeter response of the neutral candidate.,ele_ntup.py:80,,,,
+npf,NPF_puppiWeightNoLep,"PUPPI weight (0..1), computed with leptons removed from the input",Hard-process probability of the neutral candidate.,ele_ntup.py:79,,,,
+npf,NPF_eta_rel,Lepton_eta - eta(candidate),Eta offset of the object from the electron.,LTICP.cc:508,,,,
+npf,NPF_phi_rel,"dphi(Lepton_phi, phi(candidate)), in rad","Azimuthal offset; sign shows bending side (brem, conversions).",LTICP.cc:507,,,,
+npf,NPF_dR_lep,"deltaR(electron, candidate)",Distance to the electron; separates shower and footprint from neighbours.,LTICP.cc:509,,,,
+lt,LT_pt_log,"ln(max(pT / GeV, 1e-8)), pT of the lost track",Momentum of a track missed by PF (lost track).,ele_ntup.py:86,0.1273,0.8065,-5,5
+lt,LT_pt_rel_log,"ln(max(pT_track / pT_lepton, 1e-8))",Lost-track momentum relative to the electron.,LTICP.cc:683,-2.577,0.6635,-5,5
+lt,LT_energy_glob_log,"ln(max(E / GeV, 1e-8)), E = track energy in the lab frame",Energy of the lost track.,ele_ntup.py:91,1.166,0.7715,-5,5
+lt,LT_qrel,"charge_track * charge_lepton (+1 same sign, -1 opposite sign)",Opposite-sign lost track hints at a conversion partner.,LTICP.cc:631,,,,
+lt,LT_isChargedHadron,"1 if |pdgId| == 211, else 0",Lost hadron track near the electron.,ele_ntup.py:94,,,,
+lt,LT_isMuon,"1 if |pdgId| == 13, else 0",Lost muon track near the electron.,ele_ntup.py:93,,,,
+lt,LT_fromPV,PackedCandidate::fromPV(): 0 no PV ... 3 used in PV fit,Lost track compatible with the primary vertex or not.,ele_ntup.py:95,,,,
+lt,LT_dz_asinh,"asinh(dz / 1 cm), dz = longitudinal distance to PV0; 0 without track details",Lost-track longitudinal displacement.,LTICP.cc:693,0.0004584,0.3989,-5,5
+lt,LT_dzsig_asinh,"asinh(dz / dzError), dimensionless",Lost-track longitudinal significance.,LTICP.cc:695,0.06215,0.2054,-5,5
+lt,LT_dxy_asinh,"asinh(dxy / 1 cm), dxy = transverse IP to the PV ref",Lost-track transverse displacement (lost tracks are displaced).,LTICP.cc:689,-0.0002606,0.7768,-5,5
+lt,LT_dxysig_asinh,"asinh(dxy / dxyError), dimensionless",Lost-track transverse significance.,LTICP.cc:691,-0.04078,0.278,-5,5
+lt,LT_lostInnerHits,"PackedCandidate::lostInnerHits(): -1 valid hit in 1st layer, 0 none lost, 1 one lost, 2 more",Lost inner hits: displaced or conversion track.,ele_ntup.py:104,,,,
+lt,LT_numberOfPixelHits,number of valid pixel hits of the track,Track quality.,ele_ntup.py:96,,,,
+lt,LT_trackerLayersWithMeasurement,number of tracker layers with a measurement; 0 without track details,Track quality and length.,ele_ntup.py:97,,,,
+lt,LT_qoverp,charge / pT in 1/GeV (not q/p); 0 without track details,Signed inverse transverse momentum of the lost track.,ele_ntup.py:100,0.04429,0.6949,-5,5
+lt,LT_qdotp_asinh,asinh(charge * pT / 1 GeV); 0 without track details,Signed pT of the lost track.,ele_ntup.py:105,0.2583,0.6014,-5,5
+lt,LT_ass,PackedCandidate::pvAssociationQuality() code (0 ... 7),PV association quality of the lost track.,ele_ntup.py:102,,,,
+lt,LT_chi2_asinh,asinh(chi2 of the best track); 0 without track details,Lost-track fit quality.,ele_ntup.py:106,0,1.573,-10,10
+lt,LT_quality,track qualityMask bit word of the pseudo-track (loose bit if no track details),Track quality flags of the lost track.,LTICP.cc:708,,,,
+lt,LT_eta_rel,Lepton_eta - eta(lost track),Eta offset of the object from the electron.,LTICP.cc:680,,,,
+lt,LT_phi_rel,"dphi(Lepton_phi, phi(lost track)), in rad","Azimuthal offset; sign shows bending side (brem, conversions).",LTICP.cc:679,,,,
+lt,LT_dR_lep,"deltaR(electron, lost track)",Distance to the electron; separates shower and footprint from neighbours.,LTICP.cc:681,,,,
+sv,SV_pt_log,"ln(max(pT_SV / GeV, 1e-8)), pT of the SV four-vector",Momentum of a nearby secondary vertex.,ele_ntup.py:118,2.964,0.9932,-5,5
+sv,SV_energy_glob_log,"ln(max(E_SV / GeV, 1e-8))",Energy of the secondary vertex.,ele_ntup.py:117,3.472,0.9514,-5,5
+sv,SV_enratio_log,"ln(max(E_SV / E_lepton, 1e-6))",SV energy relative to the electron; heavy-flavour decay topology.,LTICP.cc:841,0.08742,0.8394,-5,5
+sv,SV_mass_log,"ln(max(m_SV / GeV, 1e-3)), mass of the SV four-vector",SV invariant mass; separates b/c decays from conversions and V0.,ele_ntup.py:128,0.2289,1.228,-5,5
+sv,SV_d3d_asinh,"asinh(d3D / 1 cm), d3D = 3D distance PV0 to SV",Flight distance of the SV.,LTICP.cc:813,0.4381,1.334,-5,5
+sv,SV_d3dsig_asinh,"asinh(d3D / sigma(d3D)), dimensionless",3D flight significance; displaced vertex indicates heavy flavour.,LTICP.cc:815,2.756,0.755,-5,5
+sv,SV_dxy_asinh,"asinh(dxy / 1 cm), dxy = transverse distance PV0 to SV",Transverse flight distance of the SV.,LTICP.cc:821,0.2734,1.782,-10,10
+sv,SV_dxysig_asinh,"asinh(dxy / sigma(dxy)), dimensionless",Transverse flight significance of the SV.,LTICP.cc:824,2.754,0.7572,-5,5
+sv,SV_ndof,vertexNdof of the SV fit (can be negative for adaptive fits),SV fit quality and track multiplicity.,ele_ntup.py:119,2.319,0.5056,-10,10
+sv,SV_chi2_log,"ln(max(vertexChi2, 1e-7))",SV fit quality (chi2 > 0 always).,ele_ntup.py:124,0.6404,0.574,-10,10
+sv,SV_cospAngle,cos of angle between SV momentum and the PV0 to SV direction,Pointing of SV momentum to the PV; real decays point back.,LTICP.cc:835,,,,
+sv,SV_nTracks,number of daughters of the SV,Track multiplicity of the SV.,ele_ntup.py:125,,,,
+sv,SV_eta_rel,Lepton_eta - eta(secondary vertex),Eta offset of the object from the electron.,LTICP.cc:826,,,,
+sv,SV_phi_rel,"dphi(Lepton_phi, phi(secondary vertex)), in rad","Azimuthal offset; sign shows bending side (brem, conversions).",LTICP.cc:825,,,,
+sv,SV_dR_lep,"deltaR(electron, secondary vertex)",Distance to the electron; separates shower and footprint from neighbours.,LTICP.cc:827,,,,
+cl,CL_eMaxOverE,E(most energetic crystal) / E(cluster); 0 if E <= 0,Cluster compactness; high for single-crystal-dominated deposits.,LTICP.cc:1599,,,,
+cl,CL_energy_log,"ln(max(E_cluster / GeV, 1e-3))","Cluster energy; seed, brem and pile-up clusters differ.",LTICP.cc:1616,1.793,0.6119,-5,5
+cl,CL_r9,E(3x3 around seed) / E(cluster); 0 if E <= 0,Shower compactness; photons and unbent electrons are high.,LTICP.cc:1600,1,18.11,-10,10
+cl,CL_sigmaIetaIeta,"sqrt(cov_etaeta) from EcalClusterTools::localCovariances, in crystal units; 0 if no shape","Cluster width in eta; narrow for electrons, wide for jets and pi0.",LTICP.cc:1605,,,,
+cl,CL_sigmaIphiIphi,"sqrt(cov_phiphi) from EcalClusterTools::localCovariances, in crystal units; 0 if no shape",Cluster width in phi; brem spreads clusters in phi.,LTICP.cc:1606,,,,
+cl,CL_hasShape,"1 if cov_etaeta < 999 and cov_phiphi < 999 and at least one > 0, else 0",Flag: shape values are defined; 0 means no valid width.,LTICP.cc:1604,,,,
+cl,CL_hasHits,"1 if at least one crystal of the cluster is in the reduced EB/EE rechits, else 0",Flag: cluster crystals are stored; 0 means shape inputs are empty.,LTICP.cc:1615,,,,
+cl,CL_nCrystals,number of crystals in the cluster (hitsAndFractions size),Cluster size.,LTICP.cc:1594,4,0.1818,-10,10
+cl,CL_trel_asinh,"asinh((t_seed,cluster - t_seed,SC seed) / 1 ns); 0 if either time invalid",Time relative to the electron seed; out-of-time pile-up clusters differ.,LTICP.cc:1617,0,0.8599,-5,5
+cl,CL_inSC,"1 if cluster belongs to the electron supercluster, else 0 (nearby cluster)",Brem cluster of the SC versus unassociated cluster.,LTICP.cc:1597,,,,
+cl,CL_isSeed,"1 if cluster is the SC seed cluster, else 0",Marks the main electron cluster.,LTICP.cc:1598,,,,
+cl,CL_eta_rel,Lepton_eta - eta(cluster),Eta offset of the object from the electron.,LTICP.cc:1589,,,,
+cl,CL_phi_rel,"dphi(Lepton_phi, phi(cluster)), in rad","Azimuthal offset; sign shows bending side (brem, conversions).",LTICP.cc:1590,,,,
+cl,CL_eta_reltrk,"eta(track at ECAL) - eta(cluster), track = lep.trackPositionAtCalo()",Offset to the track impact point at ECAL; shows track-shower match.,LTICP.cc:1592,,,,
+cl,CL_phi_reltrk,"dphi(phi(track at ECAL), phi(cluster)), in rad",Azimuth offset to the track impact point; brem spreads in phi.,LTICP.cc:1593,,,,
+cl,CL_dR_lep,"deltaR(electron, cluster)",Distance to the electron; separates shower and footprint from neighbours.,LTICP.cc:1591,0.107,8.454,-5,5
+rh,RH_energy_log,"ln(max(E_crystal / GeV, 1e-3))",Crystal energy.,ele_ntup.py:340,0.3428,0.8241,-5,5
+rh,RH_efrac_log,"ln(max(E_crystal / sum E_RH of the electron, 1e-6))",Crystal share of the SC rechit energy; lateral profile.,LTICP.cc:1208,-3.535,0.6417,-5,5
+rh,RH_erel_log,"ln(max(E_crystal / E_lepton, 1e-6))",Crystal energy relative to the electron energy.,LTICP.cc:1209,-3.5,0.6445,-5,5
+rh,RH_eerr_rel,"energyError / max(E, 1e-3 GeV)",Relative energy uncertainty; noisy low-energy crystals are large.,LTICP.cc:1206,,,,
+rh,RH_rank_asinh,"asinh(j / 4), j = rank of the crystal by energy (0 = highest)",Energy rank of the crystal inside the SC.,LTICP.cc:1210,1.195,1.019,-5,5
+rh,RH_dR_log,"ln(max(deltaR(electron, crystal), 1e-4))",Radial distance of the crystal from the electron.,LTICP.cc:1211,-2.836,1.268,-5,5
+rh,RH_eta_rel,"Lepton_eta - eta(crystal centre, CaloGeometry)",Crystal eta offset from the electron; shower shape in eta.,LTICP.cc:1014,,,,
+rh,RH_phi_rel,"dphi(Lepton_phi, phi(crystal centre)), in rad",Crystal phi offset; brem spread in phi.,LTICP.cc:1015,,,,
+rh,RH_eta_reltrk,eta(track at ECAL) - eta(crystal centre),Crystal eta offset to the track impact point.,LTICP.cc:1225,,,,
+rh,RH_phi_reltrk,"dphi(phi(track at ECAL), phi(crystal centre)), in rad",Crystal phi offset to the track impact point.,LTICP.cc:1226,,,,
+rh,RH_i1_asinh,"asinh(i1 / 2), i1 = ieta (EB) or ix (EE) of crystal minus SC seed crystal",Crystal position in eta (ix) relative to the seed.,LTICP.cc:1212,0,2.078,-5,5
+rh,RH_i2_asinh,"asinh(i2 / 2), i2 = iphi (EB, wrapped to +-180) or iy (EE) minus SC seed crystal",Crystal position in phi (iy) relative to the seed; brem direction.,LTICP.cc:1213,0,1.135,-5,5
+rh,RH_isBarrel,"1 if crystal is in EB, 0 if in EE",Detector region of the crystal.,LTICP.cc:1003,,,,
+rh,RH_trel_asinh,asinh((t - t_core) / 2 ns); t_core = energy-weighted mean time of valid 5x5 crystals at the seed; 0 if time invalid,Crystal time relative to the shower core; out-of-time deposits.,LTICP.cc:1214,0.04459,0.6306,-5,5
+rh,RH_tsig_asinh,"asinh(tsig), tsig = trel / sqrt(sigt^2 + sigcore^2 + 1e-4) ns/ns; 0 if sigt = 0",Time deviation in units of its uncertainty.,LTICP.cc:1217,0,1.378,-5,5
+rh,RH_sigt_log,"ln(sigt), sigt = clamp(timeError, 0.05, 20 ns) if time and error valid, else 0 (gives ln 1 = 0)",Time resolution of the crystal; large for low-energy hits.,LTICP.cc:1218,0.7012,1.478,-5,5
+rh,RH_isTimeValid,"1 if the rechit time is valid, else 0",Flag: time information exists.,LTICP.cc:1040,,,,
+rh,RH_isTimeErrorValid,"1 if the rechit time error is valid, else 0",Flag: time uncertainty exists.,LTICP.cc:1041,,,,
+rh,RH_chi2,EcalRecHit chi2 of the amplitude reconstruction,Pulse-shape fit quality; spikes and pile-up give large values.,ele_ntup.py:341,4.535,0.2835,-5,5
+rh,RH_fraction,sum over SC clusters of the crystal fraction in each cluster,Sharing of the crystal between clusters; 1 for a fully owned crystal.,LTICP.cc:1002,1,2.001,-5,5
+rh,RH_clusterFrac,fraction of the crystal in its highest-fraction cluster,Share of the crystal in the main cluster.,LTICP.cc:1235,,,,
+rh,RH_clusterFrac2,"fraction of the crystal in the second cluster, 0 if only one",Crystal sharing between two clusters (brem overlap).,LTICP.cc:1237,,,,
+rh,RH_isSeedCrystal,"1 if crystal is the SC seed crystal, else 0",Marks the shower maximum crystal.,LTICP.cc:1238,,,,
+rh,RH_inSeedCluster,"1 if crystal belongs to the SC seed cluster, else 0",Seed-cluster membership versus brem clusters.,LTICP.cc:1239,,,,
+rh,RH_rfnz,"1 if recoFlag != 0, else 0",Flag: non-standard reconstruction (recovered or flagged crystal).,LTICP.cc:1207,,,,
+rho,RHO_energy_log,"ln(max(E / GeV, 1e-3)); crystals within dR<0.3 of SC, not in SC, E>=0.1 (EB) or 0.3 GeV (EE)",Energy of nearby crystals outside the SC; activity around the electron.,LTICP.cc:1338,-1.337,1.19,-5,5
+rho,RHO_eerr_rel,"energyError / max(E, 1e-3 GeV)",Relative energy uncertainty of the outside crystal.,LTICP.cc:1359,0.6168,2.858,-5,5
+rho,RHO_dR_log,"ln(max(deltaR(electron, crystal), 1e-4))",Distance of the outside crystal from the electron.,LTICP.cc:1360,-2.394,1.47,-5,5
+rho,RHO_eta_rel,Lepton_eta - eta(crystal centre),Eta offset of the outside crystal.,LTICP.cc:1345,,,,
+rho,RHO_phi_rel,"dphi(Lepton_phi, phi(crystal centre)), in rad",Phi offset of the outside crystal.,LTICP.cc:1346,,,,
+rho,RHO_eta_reltrk,eta(track at ECAL) - eta(crystal centre),Eta offset to the track impact point.,LTICP.cc:1348,,,,
+rho,RHO_phi_reltrk,"dphi(phi(track at ECAL), phi(crystal centre)), in rad",Phi offset to the track impact point.,LTICP.cc:1349,,,,
+rho,RHO_i1,"ieta (EB) or ix (EE) minus SC seed crystal, in crystals; 0 if other sub-detector than the seed",Position relative to the seed in eta (ix).,LTICP.cc:1351,,,,
+rho,RHO_i2,"iphi (EB, wrapped) or iy (EE) minus SC seed crystal, in crystals; 0 if other sub-detector than the seed",Position relative to the seed in phi (iy).,LTICP.cc:1352,,,,
+rho,RHO_isBarrel,"1 if crystal is in EB, 0 if in EE",Detector region.,LTICP.cc:1350,,,,
+rho,RHO_trel_asinh,"asinh((t - t_core) / 2 ns), t_core from the RH 5x5 core; 0 if time invalid",Time relative to the electron shower; out-of-time pile-up crystals.,LTICP.cc:1361,-0.4036,0.3675,-5,5
+rho,RHO_isTimeValid,"1 if the rechit time is valid, else 0",Flag: time information exists.,LTICP.cc:1369,,,,
+rho,RHO_isTimeErrorValid,"1 if the rechit time error is valid, else 0",Flag: time uncertainty exists.,LTICP.cc:1370,,,,
+rho,RHO_chi2,EcalRecHit chi2 of the amplitude reconstruction,Pulse-shape fit quality.,LTICP.cc:1342,5.039,0.2835,-5,5
+rho,RHO_rfnz,"1 if recoFlag != 0, else 0",Flag: non-standard reconstruction.,LTICP.cc:1362,,,,
+hh,HH_energy_log,"ln(max(E / GeV, 1e-3)), HBHE rechit within dR<0.3 of the SC",Energy behind the electron in HCAL; hadronic leakage.,LTICP.cc:1717,-0.7956,0.7804,-5,5
+hh,HH_depth,HcalDetId depth of the rechit,HCAL longitudinal layer; leakage depth profile.,LTICP.cc:1719,,,,
+hh,HH_isBarrel,"1 if HCAL barrel (HB), 0 if endcap (HE)",HCAL region.,LTICP.cc:1720,,,,
+hh,HH_eta_rel,Lepton_eta - eta(HCAL cell centre),Eta offset of the HCAL cell.,LTICP.cc:1725,,,,
+hh,HH_phi_rel,"dphi(Lepton_phi, phi(cell centre)), in rad",Phi offset of the HCAL cell.,LTICP.cc:1726,,,,
+hh,HH_eta_reltrk,eta(track at ECAL) - eta(cell centre),Eta offset to the track impact point.,LTICP.cc:1728,,,,
+hh,HH_phi_reltrk,"dphi(phi(track at ECAL), phi(cell centre)), in rad",Phi offset to the track impact point.,LTICP.cc:1729,,,,
+hh,HH_dR_lep,"deltaR(electron, HCAL cell centre)",Distance of the HCAL cell from the electron.,LTICP.cc:1727,0.1931,11.53,-5,5
+es,ES_energy_log,"ln(max(E / MeV, 1e-6)), preshower strip within dR<0.3 of the SC",Preshower strip energy; photon versus electron shower start.,LTICP.cc:1423,-0.7783,1.043,-5,5
+es,ES_plane,ESDetId plane (1 or 2),Preshower layer (x or y strips).,LTICP.cc:1424,,,,
+es,ES_eta_rel,Lepton_eta - eta(strip),Eta offset of the strip.,LTICP.cc:1431,,,,
+es,ES_phi_rel,"dphi(Lepton_phi, phi(strip)), in rad",Phi offset of the strip.,LTICP.cc:1432,,,,
+es,ES_eta_reltrk,eta(track at ECAL) - eta(strip),Eta offset to the track impact point.,LTICP.cc:1434,,,,
+es,ES_phi_reltrk,"dphi(phi(track at ECAL), phi(strip)), in rad",Phi offset to the track impact point.,LTICP.cc:1435,,,,
+es,ES_dR_lep,"deltaR(electron, strip)",Distance of the strip from the electron.,LTICP.cc:1433,0.06468,18.43,-10,10
+esc,ESC_nStrips,number of strips in the preshower cluster,Preshower cluster size.,LTICP.cc:1804,2,0.4,-5,5
+esc,ESC_energy_log,"ln(max(E / MeV, 1e-6)), preshower cluster within dR<0.3 of the SC",Preshower cluster energy.,LTICP.cc:1789,-0.3397,0.79,-5,5
+esc,ESC_plane,ESDetId plane (1 or 2) of the first strip,Preshower layer of the cluster.,LTICP.cc:1805,,,,
+esc,ESC_inSC,"1 if the preshower cluster belongs to the electron SC, else 0",Associated or unassociated preshower cluster.,LTICP.cc:1806,,,,
+esc,ESC_eta_rel,Lepton_eta - eta(cluster),Eta offset of the preshower cluster.,LTICP.cc:1799,,,,
+esc,ESC_phi_rel,"dphi(Lepton_phi, phi(cluster)), in rad",Phi offset of the preshower cluster.,LTICP.cc:1800,,,,
+esc,ESC_eta_reltrk,eta(track at ECAL) - eta(cluster),Eta offset to the track impact point.,LTICP.cc:1802,,,,
+esc,ESC_phi_reltrk,"dphi(phi(track at ECAL), phi(cluster)), in rad",Phi offset to the track impact point.,LTICP.cc:1803,,,,
+esc,ESC_dR_lep,"deltaR(electron, preshower cluster)",Distance of the preshower cluster from the electron.,LTICP.cc:1801,0.0716,17.52,-10,10
+lepton,Lepton_pt_log,"ln(max(pT / GeV, 1e-8)), electron pT",Electron momentum scale; ID depends on pT.,ele_ntup.py:164,2.756,0.9866,-5,5
+lepton,Lepton_energy_log,"ln(max(E / GeV, 1e-8)), electron energy",Electron energy scale.,ele_ntup.py:171,3.392,0.897,-5,5
+lepton,Lepton_eta,electron eta (PAT electron four-vector),Detector region; ID depends on eta.,ele_ntup.py:165,0.03924,0.7005,-5,5
+lepton,Lepton_dxyRes_asinh,"asinh(dxy / 0.005 cm), dxy = dB('PV2D') transverse IP to the PV",Transverse IP; displaced electrons are non-prompt.,ele_ntup.py:198,-0.01078,0.7174,-5,5
+lepton,Lepton_dxy_sig_asinh,"asinh(dxy / edxy), dimensionless, written as ln(|x+sqrt(x^2+1)|+1e-8); 0 if edB <= 0",Transverse IP significance.,ele_ntup.py:186,-0.01676,0.7621,-5,5
+lepton,Lepton_dzRes_asinh,"asinh(dz / 0.02 cm), dz = dB('PVDZ') longitudinal IP to the PV",Longitudinal IP; pile-up and heavy flavour.,ele_ntup.py:199,0.0006929,0.8859,-10,10
+lepton,Lepton_dz_sig_asinh,"asinh(dz / edz), dimensionless; 0 if edB <= 0",Longitudinal IP significance.,ele_ntup.py:195,0.003589,0.4861,-5,5
+lepton,Lepton_sip3dRes_asinh,"asinh(IP3D / 0.02 cm), IP3D = dB('PV3D')",3D impact parameter to the PV.,ele_ntup.py:200,0.02455,0.803,-10,10
+lepton,Lepton_sip3d_sig_asinh,"asinh(IP3D / eIP3D), dimensionless, written as ln(|x+sqrt(x^2+1)|+1e-8); 0 if error <= 0",3D IP significance; main prompt/non-prompt variable.,ele_ntup.py:191,0.1778,0.4187,-5,5
+lepton,Lepton_dr03HcalDepth1TowerSumEt_Rel,"dr03HcalTowerSumEt(depth 1) / pT, cone dR = 0.3; 0 if pT <= 0",HCAL activity near the electron; hadronic leakage and jets.,ele_ntup.py:220,0.07176,6.319,-10,10
+lepton,Lepton_jetPtRatio,"pT_lepton / pT_jet (lepton-subtracted L1 jet), capped at 1.5; no jet: 1/(1+relative PF isolation)",Lepton share of its jet; low for non-prompt leptons.,ele_ntup.py:181,0.4742,2.52,-5,5
+lepton,Lepton_jetPtRelv2_asinh,"asinh(ptRel / 1 GeV), ptRel = lepton momentum transverse to the (jet - lepton) axis; 0 if no jet",Lepton transverse momentum to its jet; high for b decays.,ele_ntup.py:179,1.14,0.8023,-5,5
+lepton,Lepton_jetNDauChargedMVASel,"number of charged jet daughters with pT>1, >=8 hits, >=2 pixel hits, chi2/ndf<5, |dxy|<0.2, |dz|<17, dR<0.4 to lepton, fromPV>1; 0 if no jet",Charged multiplicity of the nearby jet cone.,PhysicsTools/NanoAOD/plugins/LeptonJetVarProducer.cc:161,3,0.2857,-10,10
+lepton,Lepton_rho,"fixedGridRhoFastjetAll, event pile-up energy density in GeV per unit area",Pile-up level; sets the scale of calorimeter shapes.,LTICP.cc:379,31.76,0.1071,-5,5
+lepton,Lepton_eoverp_log,"ln(max(E_SC / p_in, 1e-8)), p_in = track momentum at vertex",Calorimeter to tracker momentum match; brem and fakes deviate.,ele_ntup.py:218,0.2253,1.473,-5,5
+lepton,Lepton_eEleOverPout_log,"ln(max(E_electron cluster / p_out, 1e-6)), p_out = track momentum at ECAL",Cluster energy over outer track momentum.,ele_ntup.py:236,0.03467,1.144,-5,5
+lepton,Lepton_eSeedOverPout_log,"ln(max(E_seed cluster / p_out, 1e-6))",Seed-cluster energy over outer track momentum; brem sensitive.,ele_ntup.py:237,0.3907,1.009,-5,5
+lepton,Lepton_ooEmooP_asinh,"asinh(x / 0.02), x = (1 - E_SC/p)/ecalEnergy in 1/GeV; 0 if ecalEnergy <= 0",1/E - 1/p style energy-momentum consistency.,ele_ntup.py:239,-0.2771,1.017,-5,5
+lepton,Lepton_fbrem,"(p_in - p_out)/p_in, track momentum at vertex and at ECAL (GsfElectron::fbrem)",Fraction of momentum lost by bremsstrahlung along the track.,ele_ntup.py:216,0.2976,2.562,-10,10
+lepton,Lepton_scFbrem,(E_SC - E_electron cluster)/E_SC; 0 if SC has one cluster,Brem fraction seen in the supercluster.,ele_ntup.py:224,,,,
+lepton,Lepton_nBrems,number of basic clusters in the SC minus 1,Number of brem clusters.,ele_ntup.py:225,,,,
+lepton,Lepton_qoverpSig,|qoverpMode| / qoverpModeError of the GSF track; 0 if error <= 0,Track momentum significance; low-quality tracks have small values.,ele_ntup.py:280,20.83,0.05823,-5,5
+lepton,Lepton_scRawOverE,E_SC raw / electron energy,Size of the energy correction applied to the SC.,ele_ntup.py:241,0.8372,5.211,-10,10
+lepton,Lepton_scSeedOverRaw,E_seed cluster / E_SC raw; 0 if raw <= 0,Seed share of the SC; low when brem is spread out.,ele_ntup.py:242,,,,
+lepton,Lepton_ecalEnergyErrRel,ecalEnergyError / ecalEnergy; 0 if ecalEnergy <= 0,Relative ECAL energy resolution estimate.,ele_ntup.py:245,,,,
+lepton,Lepton_pCombErrRel,p4Error(P4_COMBINATION) / energy,Relative resolution of the combined e/p momentum.,ele_ntup.py:246,,,,
+lepton,Lepton_sigmaietaieta,"full5x5 sigmaIetaIeta, in crystal units; 0 if no shape (see Lepton_hasShape)","Shower width in eta; narrow for electrons, wide for jets.",ele_ntup.py:212,,,,
+lepton,Lepton_sigmaiphiiphi,"full5x5 sigmaIphiIphi, in crystal units; 0 if no shape",Shower width in phi; brem broadens it.,ele_ntup.py:213,,,,
+lepton,Lepton_hasShape,"1 if full5x5 sigmaIetaIeta < 30 and (sigmaIetaIeta > 0 or sigmaIphiIphi > 0), else 0",Flag: shower shape is defined.,ele_ntup.py:211,,,,
+lepton,Lepton_sigmaIetaIphi_asinh,"asinh(cov_etaphi / 1e-4), cov = rho_etaphi * sigmaIetaIeta * sigmaIphiIphi; 0 if no shape",Eta-phi correlation of the shower; brem tilts the shower.,ele_ntup.py:247,0.001924,1.213,-5,5
+lepton,Lepton_supcl_etaWidth,superCluster().etaWidth(): energy-weighted RMS of cluster eta around the SC,Supercluster width in eta.,ele_ntup.py:214,0.009605,185.1,-10,10
+lepton,Lepton_supcl_phiWidth,superCluster().phiWidth(): energy-weighted RMS of cluster phi around the SC,Supercluster width in phi; brem spread.,ele_ntup.py:215,0.03341,28.11,-5,5
+lepton,Lepton_e1x5bye5x5,"1 - full5x5_e1x5 / full5x5_e5x5 (name says 'bye', value is 1 minus the ratio)","Lateral shower spread; low for electrons, high for jets.",ele_ntup.py:209,,,,
+lepton,Lepton_e2x5OverE5x5,full5x5_e2x5Max / full5x5_e5x5; 0 if e5x5 <= 0,Shower compactness (2x5 over 5x5).,ele_ntup.py:244,0.8961,9.97,-5,5
+lepton,Lepton_r9full,full5x5 e3x3 / E_raw of the SC,Shower compactness; low for showering and converted particles.,ele_ntup.py:208,0.8873,4.588,-10,10
+lepton,Lepton_scNClusters,number of clusters in the supercluster,Brem and conversion multiplicity.,ele_ntup.py:297,,,,
+lepton,Lepton_hcaloverecal_asinh,"asinh((H/E) / 0.05), H/E = full5x5_hcalOverEcal()",Hadronic leakage; high for hadrons and jets.,ele_ntup.py:207,1.592,0.6205,-5,5
+lepton,Lepton_ES_sigmaXX,"preshower effective sigma-x (lazy_->eseffsixix of the SC), strip units; 0 outside ES coverage",Preshower shower width in x.,LTICP.cc:1485,0,0.4424,-5,5
+lepton,Lepton_ES_sigmaYY,"preshower effective sigma-y (lazy_->eseffsiyiy of the SC), strip units; 0 outside ES coverage",Preshower shower width in y.,LTICP.cc:1486,0,0.4882,-5,5
+lepton,Lepton_ES_sigmaRR,"preshower effective sigma-r (lazy_->eseffsirir of the SC), strip units; 0 outside ES coverage",Combined preshower width.,LTICP.cc:1487,0,0.4122,-5,5
+lepton,Lepton_hasES,"1 if ES_sigmaXX > 0 or ES_sigmaYY > 0, else 0 (shape exists)",Flag: preshower shape information exists.,LTICP.cc:1488,,,,
+lepton,Lepton_psOverRaw,SC preshowerEnergy / SC rawEnergy; 0 if raw <= 0,Preshower share; high for photons that start showering early.,ele_ntup.py:249,0,11.86,-5,5
+lepton,Lepton_ps1OverRaw,SC preshowerEnergyPlane1 / SC rawEnergy; 0 if raw <= 0,Preshower plane 1 share of the SC energy.,ele_ntup.py:251,0,19.98,-10,10
+lepton,Lepton_ps2OverRaw,SC preshowerEnergyPlane2 / SC rawEnergy; 0 if raw <= 0,Preshower plane 2 share of the SC energy.,ele_ntup.py:253,0,27.32,-5,5
+lepton,Lepton_dEtaInSeed_asinh,"asinh(x / 0.005), x = dEtaSCTrkVtx - eta_SC + eta_seed (eta of seed cluster minus track at vertex)",Track to seed-cluster eta match; standard ID variable.,ele_ntup.py:255,0.0002201,0.906,-5,5
+lepton,Lepton_deltaetacltrkcalo_asinh,"asinh(x / 0.005), x = deltaEtaSeedClusterTrackAtCalo (seed cluster eta - track eta at ECAL)",Seed-cluster to outer-track eta match.,ele_ntup.py:257,-0.001371,0.8255,-5,5
+lepton,Lepton_dEtaEleTrkCalo_asinh,"asinh(x / 0.005), x = deltaEtaEleClusterTrackAtCalo (electron cluster eta - track eta at ECAL)",Electron-cluster to outer-track eta match.,ele_ntup.py:258,-0.0002742,0.9027,-5,5
+lepton,Lepton_dEtaSCTrkVtx_asinh,"asinh(x / 0.005), x = deltaEtaSuperClusterTrackAtVtx (SC eta - track eta extrapolated from vertex)",SC to track eta match; large for fakes and conversions.,ele_ntup.py:259,0.004637,0.8931,-5,5
+lepton,Lepton_dPhiSCTrkVtx_asinh,"asinh(x / 0.02), x = deltaPhiSuperClusterTrackAtVtx in rad",SC to track phi match at vertex; brem and charge dependent.,ele_ntup.py:260,0.006068,0.7587,-5,5
+lepton,Lepton_dPhiEleTrkCalo_asinh,"asinh(x / 0.015), x = deltaPhiEleClusterTrackAtCalo in rad",Electron-cluster to outer-track phi match.,ele_ntup.py:261,0.01284,1.099,-5,5
+lepton,Lepton_dPhiSeedTrkCalo_asinh,"asinh(x / 0.04), x = deltaPhiSeedClusterTrackAtCalo in rad",Seed-cluster to outer-track phi match.,ele_ntup.py:262,0.007773,0.923,-5,5
+lepton,Lepton_gsfNValidHits,GSF track number of valid hits (hitPattern),GSF track length and quality.,LTICP.cc:1666,,,,
+lepton,Lepton_gsfNPixelHits,GSF track number of valid pixel hits,Pixel hits; conversions have few.,LTICP.cc:1667,,,,
+lepton,Lepton_gsfNPixelLayers,GSF track pixel layers with a measurement,Pixel layer count.,LTICP.cc:1668,,,,
+lepton,Lepton_gsfNTrackerLayers,GSF track tracker layers with a measurement,Tracker layer count.,LTICP.cc:1669,,,,
+lepton,Lepton_gsfNLostOuterHits,GSF track number of missing outer hits,Outer hits lost; early brem or track end.,LTICP.cc:1670,,,,
+lepton,Lepton_gsfFirstHitLayer,"10 * sub-detector + layer of the first valid tracker hit (1 BPix, 2 FPix, 3 TIB, 4 TID, 5 TOB, 6 TEC); -1 if none",Where the track starts; conversions start later.,LTICP.cc:1681,,,,
+lepton,Lepton_gsfHasHitBPix1,"1 if the GSF track has a valid hit in barrel pixel layer 1, else 0",First pixel layer hit; conversion rejection.,LTICP.cc:1671,,,,
+lepton,Lepton_missingInnerHits,"GSF track number of lost hits, MISSING_INNER_HITS",Missing inner hits; high for conversions.,ele_ntup.py:263,,,,
+lepton,Lepton_closeTrackNLayers,closestCtfTrackNLayers(): layers of the closest CTF track,Quality of the matching CTF track.,ele_ntup.py:202,,,,
+lepton,Lepton_ctfGsfOverlap,ctfGsfOverlap(): fraction of inner hits shared by the GSF and the closest CTF track,Track agreement of the two fits; low for brem and fakes.,ele_ntup.py:282,1,2.25,-5,5
+lepton,Lepton_isGsfCtfChargeConsistent,"1 if GSF and CTF charges agree, else 0",Charge consistency; fakes and brem flip charge.,ele_ntup.py:279,,,,
+lepton,Lepton_isGsfCtfScPixChargeConsistent,"1 if GSF, CTF and SC-pixel charges agree, else 0",Three-way charge consistency.,ele_ntup.py:277,,,,
+lepton,Lepton_isGsfScPixChargeConsistent,"1 if GSF and SC-pixel charges agree, else 0",Charge consistency with the SC-pixel estimate.,ele_ntup.py:278,,,,
+lepton,Lepton_ecalDriven,"1 if the GSF seed is ECAL driven, else 0",Seeding type; non-ECAL-driven electrons are more fake-like.,ele_ntup.py:272,,,,
+lepton,Lepton_trackerDriven,"1 if the GSF seed is tracker driven, else 0",Seeding type; tracker-driven seeds find low-pT or showering electrons.,ele_ntup.py:283,,,,
+lepton,Lepton_class,"GsfElectron::classification(): 0 golden, 1 big brem, 2 bad track, 3 showering, 4 gap, -1 unknown",Electron brem and track quality class.,ele_ntup.py:226,,,,
+lepton,Lepton_passConversionVeto,"PAT passConversionVeto(): 1 if no matched conversion, else 0",Conversion rejection; 0 means photon conversion candidate.,ele_ntup.py:219,,,,
+lepton,Lepton_hasMatchedConv,1 - passConversionVeto (1 if a matched conversion exists),Matched conversion flag; photon-conversion electrons.,ele_ntup.py:271,,,,
+lepton,Lepton_convNMatched,number of reducedConversions matching the electron (ConversionTools::matchesConversion),Number of conversion candidates sharing the GSF track.,LTICP.cc:1463,,,,
+lepton,Lepton_convNGood,number of matched conversions passing ConversionTools::isGoodConversion,Number of good conversion vertices.,LTICP.cc:1464,,,,
+lepton,Lepton_convNSingleLeg,number of single-leg conversions matching the electron,Conversions with one reconstructed leg.,LTICP.cc:1465,,,,
+lepton,Lepton_hasConvPartner,"1 if convDist() > -9000, else 0",Flag: a conversion partner track was found.,ele_ntup.py:266,,,,
+lepton,Lepton_convDcot,convDcot(): cot(theta) difference to the partner track; 0 if no partner,Partner track angle difference; zero for true conversions.,ele_ntup.py:268,0,7.523,-10,10
+lepton,Lepton_convDist,convDist(): distance to the partner track in cm; 0 if no partner,Partner track distance; small for true conversions.,ele_ntup.py:267,-0.02948,11.88,-10,10
+lepton,Lepton_convRadius,convRadius(): radius of the conversion point from the partner pair in cm; 0 if no partner,Conversion radius in the tracker material.,ele_ntup.py:269,0.3383,0.2233,-10,10
+lepton,Lepton_hasConvVtx,"1 if a matched conversion vertex exists, else 0",Flag: conversion vertex information exists.,LTICP.cc:1471,,,,
+lepton,Lepton_convVtxProb,vertex fit probability of the best matched conversion; 0 if none,Quality of the conversion vertex fit.,LTICP.cc:1472,,,,
+lepton,Lepton_convVtxLxy,transverse decay length of the conversion vertex w.r.t. the beam spot in cm; 0 if none,Conversion radius.,LTICP.cc:1473,0,0.07231,-5,5
+lepton,Lepton_convVtxMass,"max(pairInvariantMass of the conversion pair, 0) in GeV; 0 if none",Pair mass; near zero for photon conversions.,LTICP.cc:1477,0,4.385,-5,5
+lepton,Lepton_convVtxDCot,pairCotThetaSeparation of the conversion pair; 0 if none,Pair cot(theta) separation.,LTICP.cc:1478,0,62.48,-5,5
+lepton,Lepton_convVtxDPhiTrk,dPhiTracksAtVtx of the conversion pair in rad; 0 if none,Pair azimuth difference at the vertex.,LTICP.cc:1479,0,22.85,-5,5
+lepton,Lepton_convVtxNHitsBefore,maximum of nHitsBeforeVtx over the pair; 0 if none,Hits before the vertex; true conversions have none.,LTICP.cc:1475,,,,
+lepton,Lepton_isEBEEGap,"isEBEEGap(): 1 if electron is in the barrel-endcap gap, else 0",ECAL crack; degraded shower containment.,ele_ntup.py:285,,,,
+lepton,Lepton_isEBEtaGap,"isEBEtaGap(): 1 if in an EB eta gap (module boundary), else 0",ECAL module gap.,ele_ntup.py:286,,,,
+lepton,Lepton_isEBPhiGap,"isEBPhiGap(): 1 if in an EB phi gap (supermodule boundary), else 0",ECAL supermodule gap.,ele_ntup.py:287,,,,
+lepton,Lepton_isEEDeeGap,"isEEDeeGap(): 1 if in the gap between EE dees, else 0",ECAL endcap dee gap.,ele_ntup.py:288,,,,
+lepton,Lepton_nRH_asinh,"asinh(N_RH / 10), N_RH = number of crystals of the SC",SC size in crystals.,LTICP.cc:1262,0.7327,1.984,-5,5
+lepton,Lepton_RHesum_log,"ln(max(sum E_RH / GeV, 1e-3)), sum over SC crystals",Total SC rechit energy.,LTICP.cc:1263,3.302,0.8017,-5,5
+lepton,Lepton_RHcoreFrac,E(5x5 crystals around SC seed with valid time) / sum E_RH,Energy fraction in the core.,LTICP.cc:1264,,,,
+lepton,Lepton_RHtrms,"sqrt(sum_core E*trel^2 / sum_core E) in ns, core = 5x5 with valid time",Time spread of the core; out-of-time or mixed deposits.,LTICP.cc:1265,2.446,0.5068,-10,10
+lepton,Lepton_RHeoot,sum E_RH of crystals with |trel| > 3 ns and valid time / sum E_RH,Out-of-time energy fraction.,LTICP.cc:1266,,,,
+lepton,Lepton_RHscFrac,sum E_RH of crystals with fraction > 0.9 / sum E_RH,Share of energy in crystals owned by one cluster.,LTICP.cc:1267,,,,

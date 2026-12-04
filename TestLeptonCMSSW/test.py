@@ -50,8 +50,9 @@ def plot_1dDiff(data1, data2, branch_name, outfolder):
 
 
 if __name__ == "__main__":
-    file_path_electron = "../predict/electron_ParT_unwnone.nlayerDef.Class.ddp4-bs8192-lr2p0e-3.nepoch20.testrun.v1/pred_test.root"  # replace with your actual file path
-    branches_cmssw = ["Lepton_ID_ParTLL_prompt", "Lepton_ID_ParTLL_heavy", "Lepton_ID_ParTLL_light", "Lepton_ID_ParTLL_tau", "Lepton_ID_ParTLL_fake"]  # replace with actual branch names for CMSSW
+    # file_path_electron = "../predict/electron_ParT_unwnone.nlayerDef.Class.ddp4-bs8192-lr2p0e-3.nepoch20.testrun.v1/pred_test.root"  # replace with your actual file path
+    file_path_electron = "../predict/electron_ParT_unwnone.nlayerDef.Class.ddp7-bs6144-lr8p0e-4.nepoch50.testrun.v1/pred_test_electron.root"  # replace with your actual file path
+    branches_cmssw = ["Lepton_ID_ParT_Run2_prompt", "Lepton_ID_ParT_Run2_heavy", "Lepton_ID_ParT_Run2_light", "Lepton_ID_ParT_Run2_tau", "Lepton_ID_ParT_Run2_fake"]  # replace with actual branch names for CMSSW
     branches_weaver = ["score_prompt", "score_heavy", "score_light", "score_tau", "score_fake"]  # replace with actual branch names for Weaver
 
     data_cmssw = read_branches(file_path_electron, branches_cmssw)
@@ -62,8 +63,9 @@ if __name__ == "__main__":
         plot_2d(data_cmssw[cmssw_branch], data_weaver[weaver_branch], "ele_"+cmssw_branch.split("_")[-1], outfolder)
         plot_1dDiff(data_cmssw[cmssw_branch], data_weaver[weaver_branch], "ele_"+cmssw_branch.split("_")[-1], outfolder)
 
-    file_path_muon = "../predict/muon_ParT_unwnonefixed.nlayerDef.Class.ddp4-bs8192-lr2p0e-3.nepoch20.testrun.v1/pred_test.root"  # replace with your actual file path
-    branches_cmssw = ["Lepton_ID_ParTLL_prompt", "Lepton_ID_ParTLL_heavy", "Lepton_ID_ParTLL_light", "Lepton_ID_ParTLL_tau", "Lepton_ID_ParTLL_fake"]  # replace with actual branch names for CMSSW
+    # file_path_muon = "../predict/muon_ParT_unwnonefixed.nlayerDef.Class.ddp4-bs8192-lr2p0e-3.nepoch20.testrun.v1/pred_test.root"  # replace with your actual file path
+    file_path_muon = "../predict/muon_ParT_unwnone.nlayerDef.Class.ddp4-bs8192-lr2p0e-3.nepoch20.testrun.v1/pred_test_muon.root"  # replace with your actual file path
+    branches_cmssw = ["Lepton_ID_ParT_Run2_prompt", "Lepton_ID_ParT_Run2_heavy", "Lepton_ID_ParT_Run2_light", "Lepton_ID_ParT_Run2_tau", "Lepton_ID_ParT_Run2_fake"]  # replace with actual branch names for CMSSW
     branches_weaver = ["score_prompt", "score_heavy", "score_light", "score_tau", "score_fake"]  # replace with actual branch names for Weaver
 
     data_cmssw = read_branches(file_path_muon, branches_cmssw)
@@ -71,5 +73,5 @@ if __name__ == "__main__":
 
     outfolder = "comparison_plots_muon"
     for cmssw_branch, weaver_branch in zip(branches_cmssw, branches_weaver):
-        plot_2d(data_cmssw[cmssw_branch], data_weaver[weaver_branch], "ele_"+cmssw_branch.split("_")[-1], outfolder)
-        plot_1dDiff(data_cmssw[cmssw_branch], data_weaver[weaver_branch], "ele_"+cmssw_branch.split("_")[-1], outfolder)
+        plot_2d(data_cmssw[cmssw_branch], data_weaver[weaver_branch], "muon_"+cmssw_branch.split("_")[-1], outfolder)
+        plot_1dDiff(data_cmssw[cmssw_branch], data_weaver[weaver_branch], "muon_"+cmssw_branch.split("_")[-1], outfolder)

@@ -213,35 +213,41 @@ observers:
    - Lepton_pt
    - Lepton_eta
    # all other IDs to compare
-   - Lepton_ID_cutBasedLoose
-   - Lepton_ID_cutBasedMedium
-   - Lepton_ID_cutBasedMediumPrompt
-   - Lepton_ID_cutBasedTight
-   - Lepton_ID_mva
-   - Lepton_ID_promptMVA
-   - Lepton_ID_PNET_prompt
-   - Lepton_ID_PNET_heavy
-   - Lepton_ID_PNET_light
-   - Lepton_ID_PNET_tau
-   - Lepton_ID_ParT_prompt
-   - Lepton_ID_ParT_heavy
-   - Lepton_ID_ParT_light
-   - Lepton_ID_ParT_tau
-   - Lepton_ID_ParT_fake
-   - Lepton_ID_ParTLL_prompt
-   - Lepton_ID_ParTLL_heavy
-   - Lepton_ID_ParTLL_light
-   - Lepton_ID_ParTLL_tau
-   - Lepton_ID_ParTLL_fake
+   # - Lepton_ID_cutBasedLoose
+   # - Lepton_ID_cutBasedMedium
+   # - Lepton_ID_cutBasedMediumPrompt
+   # - Lepton_ID_cutBasedTight
+   # - Lepton_ID_mva
+   # - Lepton_ID_promptMVA
+   # - Lepton_ID_PNET_prompt
+   # - Lepton_ID_PNET_heavy
+   # - Lepton_ID_PNET_light
+   # - Lepton_ID_PNET_tau
+   # - Lepton_ID_ParT_prompt
+   # - Lepton_ID_ParT_heavy
+   # - Lepton_ID_ParT_light
+   # - Lepton_ID_ParT_tau
+   # - Lepton_ID_ParT_fake
+   # - Lepton_ID_ParTLL_prompt
+   # - Lepton_ID_ParTLL_heavy
+   # - Lepton_ID_ParTLL_light
+   # - Lepton_ID_ParTLL_tau
+   # - Lepton_ID_ParTLL_fake
    # something for selections
    # - Lepton_miniPFRelIso_all # I dont have..?
    - Lepton_CustomMiniIsoAll
    - Lepton_sip3d
    - Lepton_dxy
    - Lepton_dz
-   - Lepton_ID_cutBasedLoose
-   - Lepton_ID_cutBasedMedium
-   - Lepton_ID_cutBasedTight
+   - Lepton_mvaId
+   # - Lepton_ID_cutBasedLoose
+   # - Lepton_ID_cutBasedMedium
+   # - Lepton_ID_cutBasedTight
+   - Lepton_ID_ParT_Run2_prompt
+   - Lepton_ID_ParT_Run2_heavy
+   - Lepton_ID_ParT_Run2_light
+   - Lepton_ID_ParT_Run2_tau
+   - Lepton_ID_ParT_Run2_fake
 
 
 # weights:

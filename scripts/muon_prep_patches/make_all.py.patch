@@ -1,0 +1,39 @@
+--- a/plots_electron/v5aux3_full1/make_all.py	2026-10-27 19:47:51.000000001 +0100
++++ b/plots_electron/v5aux3_full1/make_all.py	2026-10-30 19:26:31.482780778 +0100
+@@ -32,6 +32,9 @@
+ 
+ BASE = ("Base selection (all plots): 5 < pT < 1000 GeV, |eta| < 2.5, true class from Lepton_genCategory 1-10 "
+         "(prompt, tau, b, c, conversion, fake; ambiguous 11-14 removed).")
++if not mp.EL:
++    BASE = ("Base selection (all plots): 5 < pT < 1000 GeV, |eta| < 2.4, true class from Lepton_genCategory 1-10 "
++            "(prompt, tau, b, c, fake; conversions 7-8 in fake; ambiguous 11-14 removed).")
+ PRE_FULL = {"none": "Preselection: none (base selection only).",
+             "loose": "Preselection loose: pT > 10 GeV, |eta| < 2.4, miniPFRelIso_all < 0.4, |sip3d_sig| < 8, |dxy| < 0.05 cm, |dz| < 0.1 cm.",
+             "tight": "Preselection tight: loose + miniPFRelIso_all < 0.1 and |sip3d_sig| < 4."}
+@@ -225,7 +228,8 @@
+     elif kind == "zee":
+         into("regression/zee_all", "DY, Z$\\to$ee, all categories", "zee", "none")
+         mdp.zmass(df)
+-        zee_categories(df)
++        if mp.EL:
++            zee_categories(df)
+     return t
+ 
+ 
+@@ -239,10 +243,16 @@
+     HEAD[0] = (f"Model: {model}.\nTest: ParTSamples2024 electron Parquet, test slice event % 10 >= 9 (never used in training), "
+                f"{os.environ.get('TESTDESC', 'batches *0')}. DY = DYto2E (2J MLL 10-50, 2J MLL > 50, 4J MLL 10-50): {nd} electrons; "
+                f"TT = TTto2L2Nu + TTtoLNu2Q + TTto4Q: {nt} electrons (after the base selection).")
++    if not mp.EL:  # muons: no charge-flip head, no ee categories; texts say muon / DYto2Mu
++        for k in TOPIC:
++            TOPIC[k] = TOPIC[k].replace("conversion, ", "").replace("electrons", "muons").replace("Z->ee", "Z->mumu")
++        HEAD[0] = HEAD[0].replace("electron", "muon").replace("DYto2E", "DYto2Mu")
+     rs.FOOT = lambda presel: "\n".join((HEAD[0], BASE, PRE_FULL[presel], TOPIC["classification"]))
+     DF["df"], DF["pre"] = df, pre
+     tasks = [("by_selection",), ("classification",), ("zee",)] + [(k, sn, pn) for k in ("regression", "chargeflip")
+                                                                   for sn in ("all", "TT", "DY") for pn in ("none", "loose", "tight")]
++    if not mp.EL:
++        tasks = [t for t in tasks if t[0] != "chargeflip"]
+     if os.environ.get("MA_TASKS"):  # e.g. MA_TASKS=zee: only these parts (comma list of task kinds)
+         tasks = [t for t in tasks if t[0] in os.environ["MA_TASKS"].split(",")]
+     with mpr.get_context("fork").Pool(int(os.environ.get("NPROC", 4))) as pool:  # memory, not CPU, limits the number

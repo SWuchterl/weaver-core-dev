@@ -1,0 +1,400 @@
+### FROZEN COPY: the exact data config v2-small (testrun.v1, ddp7, lr 4.68e-4) was
+### trained with on 2026-08-26 -- 31 lepton features and the August preprocessing
+### constants, rebuilt from its training log. Only for re-testing that checkpoint;
+### use electron_ParT_unwnone_withRHv2.yaml for anything new.
+treename: ntuplizer_electron/Events
+
+### v2 rechit config. Use with `--network-config networks/ParT_electron_v2.py`.
+### The v1 config (electron_ParT_unwnone_withRH.yaml) is untouched.
+###
+### Changes against v1:
+###  * rechits are sorted by descending energy, so `length: 100` keeps the 100
+###    most energetic ones instead of 100 random ones. Measured on 282k leptons:
+###    the top 100 hold 97.6% of the rechit energy, and 57% of leptons have
+###    fewer than 100 rechits.
+###  * `RH_time`, `RH_timeError` and `RH_energy` are re-scaled. In v1 the time
+###    transform compressed the physical +/-1 ns range into 2% of the clip
+###    window, `RH_timeError` collapsed to a two-value flag (35% of rechits hold
+###    the sentinel 10000), and `RH_energy` saturated above 12.8 GeV.
+###  * `RH_flagBits` (raw bit mask, values to 131073) and raw `RH_recoFlag` are
+###    dropped; the decoded `k*` flags already carry that information.
+###  * new rechit features: cluster-relative time, time significance, crystal
+###    indices, energy fractions, energy rank.
+###  * new lepton features: rechit multiplicity, cluster time spread, and the
+###    out-of-time energy fraction. Measured medians (prompt / fake / heavy):
+###    time spread 1.92 / 2.14 / 2.51 ns, out-of-time fraction 0.105 / 0.152 /
+###    0.165. The absolute cluster time does not separate the classes, so only
+###    time *differences* enter the model.
+###  * the `*_vectors` groups carry 6 channels (11 for rechits) instead of 4, to
+###    feed the calorimeter pair features. See networks/ParticleTransformerElectronV2.py.
+###
+### Preprocessing constants for `rh_features` and the rechit-summary
+### `lepton_features` are derived by `plotInputFeatures.py --rechit-v2`
+### (outlier-robust mean/std over the p1-p99 core, clipped at +/-5 sigma,
+### same convention as every other feature group). Derived from ~1.1M
+### leptons, balanced over classes and both pT bins; see
+### plots_electron/proposed_preprocessing.yaml. Everything else in this file
+### predates that tool support and is unchanged.
+###
+### NOTE: `preprocess_params` is keyed by variable name, so a name listed in two
+### input groups must carry the same transform in both. Where the transforms
+### differ (RH eta/phi: standardised as a feature, raw as a vector channel) the
+### vector channel uses a separate `RHv_*` name.
+
+selection:
+   ((Lepton_pt > 5) & (Lepton_pt < 1000) & (np.abs(Lepton_eta) < 2.5) & (event % 10 < 9))
+
+test_time_selection:
+   ((Lepton_pt > 5) & (Lepton_pt < 1000) & (np.abs(Lepton_eta) < 2.5) & (event % 10 >= 9))
+
+new_variables:
+   ### NOTE: weaver evaluates these in file order, so a variable must come after
+   ### everything it references.
+
+   # ---- labels
+   prompt: (np.abs(genPartFlav) == 1)
+   tau: (np.abs(genPartFlav) == 15)
+   heavy: (np.abs(genPartFlav) == 5)
+   light: (np.abs(genPartFlav) == 4) | (np.abs(genPartFlav) == 3)
+   fake: (np.abs(genPartFlav) != 1) & (np.abs(genPartFlav) != 3) & (np.abs(genPartFlav) != 4) & (np.abs(genPartFlav) != 5) & (np.abs(genPartFlav) != 15) | (genPartFlav == 0)
+   # https://github.com/SWuchterl/cmssw/blob/dev/CMSSW_15_0_17_leptonParT/PhysicsTools/NanoAOD/python/electrons_cff.py
+   Lepton_CustomMiniIsoAll: ((Lepton_miniRelIsoNeutral * Lepton_pt) + (Lepton_miniRelIsoCharged * Lepton_pt)) / Lepton_pt
+
+   # ---- rechit reductions and pre-derivations (order-independent of the sort)
+   RH_esum: ak.sum(RH_energy, axis=1)
+   RH_wcore: ak.sum(RH_energy * (RH_dR_lep < 0.04) * (RH_isTimeValid > 0), axis=1)
+   # energy-weighted cluster time; the reference for every time difference
+   RH_tcore: ak.sum(RH_energy * RH_time * (RH_dR_lep < 0.04) * (RH_isTimeValid > 0), axis=1) / ak.where(RH_wcore > 0, RH_wcore, 1.0)
+   # effective time error: 0 marks "no usable time", which also gates the
+   # pairwise time features in the model
+   RH_sigt: ak.where((RH_isTimeErrorValid > 0) & (RH_isTimeValid > 0), np.minimum(np.maximum(RH_timeError, 0.05), 20.0), 0.0)
+   RH_isig: ak.sum((RH_dR_lep < 0.04) * (RH_sigt > 0) / np.maximum(RH_sigt, 0.05)**2, axis=1)
+   # variance of the cluster time itself; 25.0 -> 0.2 ns when no rechit qualifies
+   RH_sigcore2: 1.0 / ak.where(RH_isig > 0, RH_isig, 25.0)
+   RH_trel: (RH_time - RH_tcore) * (RH_isTimeValid > 0)
+   # crystal indices: (ieta, iphi) in the barrel, (ix, iy) in the endcap
+   RH_i1: ak.where(RH_isBarrel > 0, RH_ieta_rel, RH_ix_rel)
+   RH_i2: ak.where(RH_isBarrel > 0, RH_iphi_rel, RH_iy_rel)
+   RH_eerr_rel: RH_energyError / np.maximum(RH_energy, 1e-3)
+   RH_rfnz: (RH_recoFlag != 0) * 1.0
+
+   # ---- energy order. Everything below is gathered with it, so `length: 100`
+   # ---- truncates the least energetic rechits instead of random ones.
+   RH_ord: ak.argsort(RH_energy, ascending=False)
+
+   RHs_energy: RH_energy[RH_ord]
+   RHs_eerr_rel: RH_eerr_rel[RH_ord]
+   RHs_trel: RH_trel[RH_ord]
+   RHs_sigt: RH_sigt[RH_ord]
+   RHs_isTimeValid: RH_isTimeValid[RH_ord]
+   RHs_isTimeErrorValid: RH_isTimeErrorValid[RH_ord]
+   RHs_dR_lep: RH_dR_lep[RH_ord]
+   RHs_eta_rel: RH_eta_rel[RH_ord]
+   RHs_phi_rel: RH_phi_rel[RH_ord]
+   RHs_isBarrel: RH_isBarrel[RH_ord]
+   RHs_i1: RH_i1[RH_ord]
+   RHs_i2: RH_i2[RH_ord]
+   RHs_fraction: RH_fraction[RH_ord]
+   RHs_chi2: RH_chi2[RH_ord]
+   RHs_kGood: RH_kGood[RH_ord]
+   RHs_kOutOfTime: RH_kOutOfTime[RH_ord]
+   RHs_kPoorCalib: RH_kPoorCalib[RH_ord]
+   RHs_kHasSwitchToGain1: RH_kHasSwitchToGain1[RH_ord]
+   RHs_kHasSwitchToGain6: RH_kHasSwitchToGain6[RH_ord]
+   RHs_rfnz: RH_rfnz[RH_ord]
+   RHs_eta: RH_eta[RH_ord]
+   RHs_phi: RH_phi[RH_ord]
+
+   # ---- rechit features derived after sorting
+   # log E over the full range: v1 saturated above 74 GeV, the 99th percentile
+   # of rechit energy is 148 GeV
+   RHs_energy_log: np.log(np.maximum(RHs_energy, 1e-3))
+   RHs_efrac_log: np.log(np.maximum(RHs_energy / ak.where(RH_esum > 0, RH_esum, 1.0), 1e-6))
+   RHs_erel_log: np.log(np.maximum(RHs_energy / Lepton_energy, 1e-6))
+   RHs_rank_asinh: np.arcsinh(ak.local_index(RHs_energy, axis=1) / 4.0)
+   RHs_dR_log: np.log(np.maximum(RHs_dR_lep, 1e-4))
+   RHs_i1_asinh: np.arcsinh(RHs_i1 / 2.0)
+   RHs_i2_asinh: np.arcsinh(RHs_i2 / 2.0)
+   RHs_trel_asinh: np.arcsinh(RHs_trel / 2.0)
+   RHs_tsig: RHs_trel / np.sqrt(RHs_sigt**2 + RH_sigcore2 + 1e-4) * (RHs_sigt > 0)
+   RHs_sigt_log: np.log(ak.where(RHs_sigt > 0, RHs_sigt, 1.0))
+
+   # ---- rechit vector channels
+   # a rechit carries no independent mass, so treat it as massless (the same
+   # convention as neutral PF candidates): pt = E / cosh(eta), pz = E * tanh(eta)
+   RHs_px_glob: (RHs_energy / np.cosh(RHs_eta)) * np.cos(RHs_phi)
+   RHs_py_glob: (RHs_energy / np.cosh(RHs_eta)) * np.sin(RHs_phi)
+   RHs_pz_glob: RHs_energy * np.tanh(RHs_eta)
+   RHs_energy_glob: RHs_energy * 1.0
+   RHv_eta_rel: RHs_eta_rel * 1.0
+   RHv_phi_rel: RHs_phi_rel * 1.0
+   RHs_region: 2.0 * RHs_isBarrel - 1.0
+
+   # ---- lepton-level rechit summaries
+   Lepton_nRH_asinh: np.arcsinh(nRH / 10.0)
+   Lepton_RHesum_log: np.log(np.maximum(RH_esum, 1e-3))
+   Lepton_RHcoreFrac: RH_wcore / ak.where(RH_esum > 0, RH_esum, 1.0)
+   Lepton_RHtrms: np.sqrt(np.maximum(ak.sum(RH_energy * RH_trel**2 * (RH_dR_lep < 0.04) * (RH_isTimeValid > 0), axis=1) / ak.where(RH_wcore > 0, RH_wcore, 1.0), 0.0))
+   Lepton_RHeoot: ak.sum(RH_energy * (np.abs(RH_trel) > 3) * (RH_isTimeValid > 0), axis=1) / ak.where(RH_esum > 0, RH_esum, 1.0)
+   Lepton_RHscFrac: ak.sum(RH_energy * (RH_fraction > 0.9), axis=1) / ak.where(RH_esum > 0, RH_esum, 1.0)
+   # count of rechits with no supercluster membership at all (RH_fraction == 0),
+   # the other half of the RH_fraction summary alongside RHscFrac (see
+   # ELECTRON_RECHITS_FINDINGS.md section 5); taken pre-cut like nRH, so the
+   # count survives `length: 100`.
+
+   # ---- the lepton sits at the origin of every relative coordinate
+   Lepton_veta: Lepton_pt * 0.0
+   Lepton_vphi: Lepton_pt * 0.0
+
+preprocess:
+   method: manual
+   data_fraction: 1
+
+inputs:
+   pf_features:
+      length: 60
+      pad_mode: wrap
+      vars:
+         ### [format 1]: var_name (no transformation)
+         ### [format 2]: [var_name, subtract_by, multiply_by, clip_min, clip_max, pad_value]
+         - [PF_pt_log, 0, 0.5]
+         - [PF_energy_glob_log, 0, 0.5]
+         - [PF_charge, null]
+         - [PF_isElectron, null]
+         - [PF_isMuon, null]
+         - [PF_isNeutralHadron, null]
+         - [PF_isPhoton, null]
+         - [PF_isChargedHadron, null]
+         - [PF_fromPV, 2, 1]
+         - [PF_puppiWeightNoLep, null]
+         - [PF_dz_asinh, 0, 0.5]
+         - [PF_dzsig_asinh, 0, 0.15]
+         - [PF_dxy_asinh, null]
+         - [PF_dxysig_asinh, 0, 0.5]
+         - [PF_caloFraction, 0, 1, 0, 3]
+         - [PF_hcalFraction, 0, 1, 0, 3]
+         - [PF_lostInnerHits, 0, 0.25]
+         - [PF_numberOfPixelHits, 0, 0.15]
+         - [PF_trackerLayersWithMeasurement, 0, 0.05]
+         - [PF_qoverp, 0., 0.1]
+         - [PF_qdotp, 0, 0.1, -25, 25]
+         - [PF_ass, 4, 0.1]
+         - [PF_chi2, 1, 0.1]
+         - [PF_quality, 0, 0.1]
+         - [PF_phi_rel, null]
+         - [PF_eta_rel, null]
+         - [PF_dR_lep, null]
+         - [PF_pt_rel_log, -4, 0.25]
+   pf_vectors:
+      length: 60
+      pad_mode: wrap
+      vars:
+         - [PF_px_glob, null]
+         - [PF_py_glob, null]
+         - [PF_pz_glob, null]
+         - [PF_energy_glob, null]
+         - [PF_eta_rel, null]
+         - [PF_phi_rel, null]
+   pf_mask:
+      length: 60
+      pad_mode: constant
+      vars:
+         - [PF_mask, null]
+   # ----------------------------------------------------
+   lt_features:
+      length: 6
+      pad_mode: wrap
+      vars:
+         - [LT_pt_log, 0, 0.5]
+         - [LT_energy_glob_log, 0, 0.5]
+         - [LT_charge, null]
+         - [LT_isElectron, null]
+         - [LT_isMuon, null]
+         - [LT_isNeutralHadron, null]
+         - [LT_isPhoton, null]
+         - [LT_isChargedHadron, null]
+         - [LT_fromPV, 2, 1]
+         - [LT_dz_asinh, 0, 0.5]
+         - [LT_dzsig_asinh, 0, 0.15]
+         - [LT_dxy_asinh, null]
+         - [LT_dxysig_asinh, 0, 0.5]
+         - [LT_lostInnerHits, 0, 0.25]
+         - [LT_numberOfPixelHits, 0, 0.15]
+         - [LT_trackerLayersWithMeasurement, 0, 0.05]
+         - [LT_qoverp, 0., 0.1]
+         - [LT_qdotp, 0, 0.1, -25, 25]
+         - [LT_ass, 4, 0.1]
+         - [LT_chi2, 1, 0.1]
+         - [LT_quality, 0, 0.1]
+         - [LT_phi_rel, null]
+         - [LT_eta_rel, null]
+         - [LT_dR_lep, null]
+         - [LT_pt_rel_log, -4, 0.25]
+   lt_vectors:
+      length: 6
+      pad_mode: wrap
+      vars:
+         - [LT_px_glob, null]
+         - [LT_py_glob, null]
+         - [LT_pz_glob, null]
+         - [LT_energy_glob, null]
+         - [LT_eta_rel, null]
+         - [LT_phi_rel, null]
+   lt_mask:
+      length: 6
+      pad_mode: constant
+      vars:
+         - [LT_mask, null]
+   # ----------------------------------------------------
+   sv_features:
+      length: 6
+      vars:
+         - [SV_pt_log, 3, 0.5]
+         - [SV_energy_glob_log, 3, 0.5]
+         - [SV_mass_log, 0.5, 0.3]
+         - [SV_d3d_asinh, 0, 0.15]
+         - [SV_d3dsig_asinh, 3, 0.15]
+         - [SV_dxy_asinh, 0, 0.15]
+         - [SV_dxysig_asinh, 2, 0.15]
+         - [SV_ndof, 2, 0.1]
+         - [SV_chi2, 2, 0.1]
+         - [SV_cospAngle, null]
+         - [SV_nTracks, 3, 0.5]
+         - [SV_eta_rel, null]
+         - [SV_phi_rel, null]
+         - [SV_chi2norm, 1, 0.25]
+   sv_vectors:
+      length: 6
+      vars:
+         - [SV_px_glob, null]
+         - [SV_py_glob, null]
+         - [SV_pz_glob, null]
+         - [SV_energy_glob, null]
+         - [SV_eta_rel, null]
+         - [SV_phi_rel, null]
+   sv_mask:
+      length: 6
+      vars:
+         - [SV_mask, null]
+   # ----------------------------------------------------
+   rh_features:
+      length: 100
+      vars:
+         # energy: log over the full range, plus two scale-free fractions
+         - [RHs_energy_log, -0.626, 0.58]
+         - [RHs_efrac_log, -5.564, 0.359]
+         - [RHs_erel_log, -4.881, 0.321]
+         - [RHs_eerr_rel, 0.197, 5.209]
+         - [RHs_rank_asinh, 3.07, 0.522]
+         # geometry
+         - [RHs_dR_lep, 0.073, 7.965]
+         - [RHs_dR_log, -2.616, 0.758]
+         - [RHs_eta_rel, 0, 15.951]
+         - [RHs_phi_rel, 0, 5.245]
+         # crystal indices: the exact detector metric, smeared out by eta/phi
+         - [RHs_i1_asinh, 0, 0.837]
+         - [RHs_i2_asinh, 0, 0.432]
+         - [RHs_isBarrel, null]
+         # time, always relative to the cluster: the absolute time carries no
+         # class information, the spread does
+         - [RHs_trel_asinh, 0.054, 0.343]
+         - [RHs_tsig, 0, 0.217]
+         - [RHs_sigt_log, 0.618, 1.327]
+         - [RHs_isTimeValid, null]
+         - [RHs_isTimeErrorValid, null]
+         # quality
+         - [RHs_chi2, 5.039, 0.173]
+         - [RHs_fraction, 0.5, 2]
+         - [RHs_kGood, null]
+         - [RHs_kOutOfTime, null]
+         - [RHs_kPoorCalib, null]
+         - [RHs_kHasSwitchToGain1, null]
+         - [RHs_kHasSwitchToGain6, null]
+         - [RHs_rfnz, null]
+   rh_vectors:
+      length: 100
+      vars:
+         - [RHs_px_glob, null]
+         - [RHs_py_glob, null]
+         - [RHs_pz_glob, null]
+         - [RHs_energy_glob, null]
+         - [RHv_eta_rel, null]
+         - [RHv_phi_rel, null]
+         - [RHs_trel, null]
+         - [RHs_sigt, null]
+         - [RHs_i1, null]
+         - [RHs_i2, null]
+         - [RHs_region, null]
+   rh_mask:
+      length: 100
+      vars:
+         - [RH_mask, null]
+   # ----------------------------------------------------
+   lepton_features:
+      length: 1
+      vars:
+         - [Lepton_pt_log, 3, 0.5]
+         - [Lepton_energy_log, 4, 0.5]
+         - [Lepton_eta, null]
+         - [Lepton_dxy_asinh, 0, 1]
+         - [Lepton_dxy_sig_asinh, 0, 0.5]
+         - [Lepton_dz_asinh, 0, 1]
+         - [Lepton_dz_sig_asinh, 0, 0.5]
+         - [Lepton_sip3d_asinh, 0, 1]
+         - [Lepton_sip3d_sig_asinh, 0, 0.5]
+         - [Lepton_jetPtRatio, null]
+         - [Lepton_jetNDauChargedMVASel, 2, 0.5, -10, 10]
+         # electron specific
+         - [Lepton_passConversionVeto, null]
+         - [Lepton_eoverp_log, null]
+         - [Lepton_fbrem_log, null]
+         - [Lepton_dr03HcalDepth1TowerSumEt_Rel, 0., 1, 0, 5]
+         - [Lepton_supcl_phiWidth, null]
+         - [Lepton_supcl_etaWidth, null]
+         - [Lepton_sigmaiphiiphi, null]
+         - [Lepton_sigmaietaieta, null]
+         - [Lepton_e1x5bye5x5, null]
+         - [Lepton_r9full, null]
+         - [Lepton_hcaloverecal_log, -7, 0.1]
+         - [Lepton_dEtaInSeed, null]
+         - [Lepton_deltaetacltrkcalo, null]
+         - [Lepton_closeTrackNLayers, 10, 0.1]
+         # rechit summaries. `nRH` is taken before the length cut, so the
+         # multiplicity survives `length: 100`.
+         - [Lepton_nRH_asinh, 1.993, 0.663]
+         - [Lepton_RHesum_log, 3.998, 0.443]
+         - [Lepton_RHcoreFrac, 0.287, 2.306]
+         - [Lepton_RHtrms, 2.173, 0.18]
+         - [Lepton_RHeoot, 0.236, 2.245]
+         - [Lepton_RHscFrac, 0.744, 3.531]
+   lepton_vectors:
+      length: 1
+      vars:
+         - [Lepton_px, null]
+         - [Lepton_py, null]
+         - [Lepton_pz, null]
+         - [Lepton_energy, null]
+         - [Lepton_veta, null]
+         - [Lepton_vphi, null]
+   lepton_mask:
+      length: 1
+      vars:
+         - [Lepton_mask, null]
+   # ----------------------------------------------------
+
+labels:
+   type: simple
+   value: [prompt, tau, heavy, light, fake]
+
+observers:
+   - Lepton_pt
+   - Lepton_eta
+   - Lepton_CustomMiniIsoAll
+   - Lepton_sip3d
+   - Lepton_dxy
+   - Lepton_dz
+   # - Lepton_ID_ParT_Run2_prompt
+   # - Lepton_ID_ParT_Run2_heavy
+   # - Lepton_ID_ParT_Run2_light
+   # - Lepton_ID_ParT_Run2_tau
+   # - Lepton_ID_ParT_Run2_fake

@@ -8,8 +8,8 @@ selection:
    ((Lepton_pt > 5) & (Lepton_pt < 1000) & (np.abs(Lepton_eta) < 2.5)) # let's only use 90% for training
 
 test_time_selection:
-   # ((Lepton_pt > 5) & (Lepton_pt < 1000) & (np.abs(Lepton_eta) < 2.5) & (event % 10 >= 9)) # use the remaining 10% of events for testing
-   ((Lepton_pt > 5) & (Lepton_pt < 1000) & (np.abs(Lepton_eta) < 2.5)) # use the remaining 10% of events for testing
+   ((Lepton_pt > 5) & (Lepton_pt < 1000) & (np.abs(Lepton_eta) < 2.5) & (event % 10 >= 9)) # use the remaining 10% of events for testing
+   # ((Lepton_pt > 5) & (Lepton_pt < 1000) & (np.abs(Lepton_eta) < 2.5)) # use the remaining 10% of events for testing
 
 new_variables:
    ### [format] name: formula
@@ -229,38 +229,43 @@ observers:
    # - Lepton_ID_cutBasedMediumPrompt
    # - Lepton_ID_cutBasedTight
    # - Lepton_ID_mva
-   - Lepton_ID_promptMVA
-   - Lepton_ID_PNET_prompt
-   - Lepton_ID_PNET_heavy
-   - Lepton_ID_PNET_light
-   - Lepton_ID_PNET_tau
-   - Lepton_ID_ParT_prompt
-   - Lepton_ID_ParT_heavy
-   - Lepton_ID_ParT_light
-   - Lepton_ID_ParT_tau
-   - Lepton_ID_ParT_fake
-   - Lepton_ID_ParTLL_prompt
-   - Lepton_ID_ParTLL_heavy
-   - Lepton_ID_ParTLL_light
-   - Lepton_ID_ParTLL_tau
-   - Lepton_ID_ParTLL_fake
+   # - Lepton_ID_promptMVA
+   # - Lepton_ID_PNET_prompt
+   # - Lepton_ID_PNET_heavy
+   # - Lepton_ID_PNET_light
+   # - Lepton_ID_PNET_tau
+   # - Lepton_ID_ParT_prompt
+   # - Lepton_ID_ParT_heavy
+   # - Lepton_ID_ParT_light
+   # - Lepton_ID_ParT_tau
+   # - Lepton_ID_ParT_fake
+   # - Lepton_ID_ParTLL_prompt
+   # - Lepton_ID_ParTLL_heavy
+   # - Lepton_ID_ParTLL_light
+   # - Lepton_ID_ParTLL_tau
+   # - Lepton_ID_ParTLL_fake
    # something for selections
    # - Lepton_miniPFRelIso_all # I dont have..?
    - Lepton_CustomMiniIsoAll
    - Lepton_sip3d
    - Lepton_dxy
    - Lepton_dz
-   - Lepton_ID_cutBasedVeto
-   - Lepton_ID_cutBasedLoose
-   - Lepton_ID_cutBasedMedium
-   - Lepton_ID_cutBasedTight
-   - Lepton_ID_mvaIsoWP80
-   - Lepton_ID_mvaIsoWP90
-   - Lepton_ID_mvaNoIsoWP80
-   - Lepton_ID_mvaNoIsoWP90
-   - Lepton_ID_mvaIso
-   - Lepton_ID_mvaNoIso
+   # - Lepton_ID_cutBasedVeto
+   # - Lepton_ID_cutBasedLoose
+   # - Lepton_ID_cutBasedMedium
+   # - Lepton_ID_cutBasedTight
+   # - Lepton_ID_mvaIsoWP80
+   # - Lepton_ID_mvaIsoWP90
+   # - Lepton_ID_mvaNoIsoWP80
+   # - Lepton_ID_mvaNoIsoWP90
+   # - Lepton_ID_mvaIso
+   # - Lepton_ID_mvaNoIso
    # my own scores for testing cmssw
+   # - Lepton_ID_ParT_Run2_prompt
+   # - Lepton_ID_ParT_Run2_heavy
+   # - Lepton_ID_ParT_Run2_light
+   # - Lepton_ID_ParT_Run2_tau
+   # - Lepton_ID_ParT_Run2_fake
 
 # weights:
 #    ### [option 1] use precomputed weights stored in the input files

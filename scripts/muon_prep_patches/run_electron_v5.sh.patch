@@ -1,0 +1,19 @@
+--- a/run_electron_v5.sh	2026-10-26 21:45:43.000000001 +0100
++++ b/run_electron_v5.sh	2026-10-30 19:26:15.110497130 +0100
+@@ -74,11 +74,14 @@
+ if [ $DATASET = parts2024pq ]; then
+     R=root://maite.iihe.ac.be:1094//pnfs/iihe/cms/store/group/CustomNanoAODv15/ParTSamples2024/${LEPTON}
+     # one weaver group per class and pT folder: every load takes 1/SPLIT of each group (natural mix in each load)
+-    GROUPS_V5=$(for c in prompt tau b c conversion fake; do for p in ptLt35 ptGe35; do echo -n "${c}_${p}:$R/*/*/${c}_${p}/*.parquet "; done; done)
++    # muon: conversions (genCategory 7, 8) are in the fake folders; ambiguous (11-14) is never used
++    _CLS=$([ $LEPTON = muon ] && echo "prompt tau b c fake" || echo "prompt tau b c conversion fake")
++    GROUPS_V5=$(for c in $_CLS; do for p in ptLt35 ptGe35; do echo -n "${c}_${p}:$R/*/*/${c}_${p}/*.parquet "; done; done)
+     # test: all class / pT folders of the batches TESTBATCH (default *0 = 0, 10, 20, ...): complete events for the Z pairing
+     _TB="[bcfpt]*_pt*/*_batch${TESTBATCH:-*0}_shard*.parquet"
+     # one group (= one pred_<group>.root) per sample, so that (sample, lumi, event) identifies an event
+-    GROUPS_TEST="dy1:$R/DYto2E-2Jets_Bin-MLL-10to50_*/*/$_TB dy2:$R/DYto2E-2Jets_Bin-MLL-50_*/*/$_TB dy3:$R/DYto2E-4Jets_Bin-MLL-10to50_*/*/$_TB
++    _DYP=$([ $LEPTON = muon ] && echo DYto2Mu || echo DYto2E)
++    GROUPS_TEST="dy1:$R/${_DYP}-2Jets_Bin-MLL-10to50_*/*/$_TB dy2:$R/${_DYP}-2Jets_Bin-MLL-50_*/*/$_TB dy3:$R/${_DYP}-4Jets_Bin-MLL-10to50_*/*/$_TB
+  tt1:$R/TTto2L2Nu_Tune*/*/$_TB tt2:$R/TTtoLNu2Q_Tune*/*/$_TB tt3:$R/TTto4Q_Tune*/*/$_TB"
+     # TESTLISTS=<dir with dy1.txt ... tt3.txt>: frozen test file lists instead of the globs (the production still adds files)
+     [ -n "$TESTLISTS" ] && GROUPS_TEST=$(for g in dy1 dy2 dy3 tt1 tt2 tt3; do echo -n "$g:$TESTLISTS/$g.txt "; done)

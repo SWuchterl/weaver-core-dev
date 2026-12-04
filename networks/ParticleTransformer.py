@@ -64,7 +64,17 @@ def to_ptrapphim(x, return_mass=True, eps=1e-8):
     px, py, pz, energy = x.split((1, 1, 1, 1), dim=1)
     pt = torch.sqrt(to_pt2(x, eps=eps))
     # rapidity = 0.5 * torch.log((energy + pz) / (energy - pz))
-    rapidity = 0.5 * torch.log(1 + (2 * pz) / (energy - pz).clamp(min=1e-20))
+    # A degenerate 4-vector (e.g. a synthetic, attention-pooled token whose
+    # energy and pz nearly coincide) can drive the ratio -- and hence the log
+    # argument -- to a huge or negative value. `.clamp(min=1e-20)` on the
+    # denominator alone only stops an exact 0/0; it does not stop the ratio
+    # itself from overflowing to +inf, or the log argument from going
+    # negative (giving NaN). Clamp the log argument away from <=0, and the
+    # result to a generous physical range, so one bad token can only ever
+    # produce a large-but-finite rapidity, never inf/NaN, regardless of where
+    # the degeneracy came from.
+    rapidity = 0.5 * torch.log((1 + (2 * pz) / (energy - pz).clamp(min=1e-20)).clamp(min=1e-20))
+    rapidity = rapidity.clamp(min=-20.0, max=20.0)
     phi = atan2(py, px)
     if not return_mass:
         return torch.cat((pt, rapidity, phi), dim=1)
@@ -545,12 +555,33 @@ class PairEmbed(nn.Module):
 
         elements = self._embed_pairs(x, uu)
 
-        if self.is_symmetric:
+        if self.is_symmetric and self.for_onnx:
+            y = self._unpack_tril_onnx(elements, seq_len)
+        elif self.is_symmetric:
             y = elements.new_zeros(batch_size, self.out_dim, seq_len, seq_len)
             y[:, :, i, j] = elements
             y[:, :, j, i] = elements
         else:
             y = elements.reshape(batch_size, self.out_dim, seq_len, seq_len)
+        return y
+
+    def _unpack_tril_onnx(self, elements, seq_len):
+        # The index_put above exports with the traced pair count baked into a
+        # Reshape, so the ONNX model only runs at the exact traced seq_len.
+        # A gather keeps every shape symbolic. Pairs come in row-major tril
+        # order, so cell (r, c) with r >= c holds pair r*(r+1)/2 + c, or
+        # r*(r-1)/2 + c when the diagonal is excluded.
+        ar = torch.arange(seq_len, device=elements.device)
+        r = torch.maximum(ar.unsqueeze(1), ar.unsqueeze(0))
+        c = torch.minimum(ar.unsqueeze(1), ar.unsqueeze(0))
+        if self.remove_self_pair:
+            idx = torch.div(r * (r - 1), 2, rounding_mode="floor") + c
+            idx = torch.where(r == c, torch.zeros_like(idx), idx)
+        else:
+            idx = torch.div(r * (r + 1), 2, rounding_mode="floor") + c
+        y = elements.index_select(2, idx.reshape(-1)).reshape(elements.size(0), elements.size(1), seq_len, seq_len)
+        if self.remove_self_pair:
+            y = y * (r != c).to(y.dtype)
         return y
 
     def _forward_sparse(self, x, uu=None, mask=None):
@@ -1348,8 +1379,8 @@ class ParticleTransformerTaggerElectron(nn.Module):
 
     def forward(self,
                 pf_x, pf_v=None, pf_mask=None,
-                sv_x=None, sv_v=None, sv_mask=None,
                 lt_x=None, lt_v=None, lt_mask=None,
+                sv_x=None, sv_v=None, sv_mask=None,
                 rh_x=None, rh_v=None, rh_mask=None,
                 lepton_x=None, lepton_v=None, lepton_mask=None
                 ):
@@ -1362,7 +1393,7 @@ class ParticleTransformerTaggerElectron(nn.Module):
             sv_x, sv_v, sv_mask, _ = self.sv_trimmer(sv_x, sv_v, sv_mask)
             lt_x, lt_v, lt_mask, _ = self.lt_trimmer(lt_x, lt_v, lt_mask)
             rh_x, rh_v, rh_mask, _ = self.rh_trimmer(rh_x, rh_v, rh_mask)
-            # lepton_x, lepton_v, lepton_mask, _ = self.lepton_trimmer(lepton_x, lepton_v, lepton_mask)
+            lepton_x, lepton_v, lepton_mask, _ = self.lepton_trimmer(lepton_x, lepton_v, lepton_mask)
             v = torch.cat([pf_v, sv_v, lt_v, rh_v, lepton_v], dim=2)
             mask = torch.cat([pf_mask, sv_mask, lt_mask, rh_mask, lepton_mask], dim=2)
 
@@ -1376,12 +1407,133 @@ class ParticleTransformerTaggerElectron(nn.Module):
         return self.part(x, v, mask)
 
 class ParticleTransformerTaggerMuon(nn.Module):
+    """Muon ParT tagger: pf + lepton branches are always present; lt and sv are
+    optional so ablation data configs that drop the `lt_features` and/or
+    `sv_features` input groups (e.g. muon_ParT_unwnone_noLT.yaml,
+    muon_ParT_unwnone_noSV.yaml) build a matching model instead of crashing.
+    Pass `lt_input_dim`/`sv_input_dim` as `None` (the default) to disable a
+    branch. Branch order (pf, lt, sv, lepton) must match the `inputs:` order
+    in the muon data yaml, since `forward()` receives its tensors positionally.
+    """
+
+    def __init__(
+        self,
+        pf_input_dim,
+        lepton_input_dim,
+        lt_input_dim=None,
+        sv_input_dim=None,
+        num_classes=None,
+        # network configurations
+        pair_input_type="pp",
+        pair_input_dim=None,
+        pair_extra_dim=0,
+        remove_self_pair=False,
+        use_pre_activation_pair=True,
+        embed_dims=(128, 512, 128),
+        pair_embed_dims=(64, 64, 64),
+        num_heads=8,
+        num_layers=8,
+        num_cls_layers=2,
+        block_params=None,
+        cls_block_params=None,
+        fc_params=(),
+        activation="gelu",
+        # misc
+        version=1,
+        weight_init="moco",
+        fix_init=True,
+        trim=True,
+        for_inference=False,
+        for_segmentation=False,
+        use_amp=False,
+        compile_model=False,
+        **kwargs,
+    ) -> None:
+        super().__init__(**kwargs)
+
+        self.use_amp = use_amp
+
+        branch_dims = [
+            ("pf", pf_input_dim),
+            ("lt", lt_input_dim),
+            ("sv", sv_input_dim),
+            ("lepton", lepton_input_dim),
+        ]
+        self.branches = [name for name, dim in branch_dims if dim]
+        for name, dim in branch_dims:
+            if dim:
+                setattr(self, f"{name}_trimmer", SequenceTrimmer(enabled=trim and not for_inference))
+                setattr(self, f"{name}_embed", Embed(dim, embed_dims, activation=activation))
+
+        self.part = ParticleTransformer(
+            input_dim=embed_dims[-1],
+            num_classes=num_classes,
+            # network configurations
+            pair_input_type=pair_input_type,
+            pair_input_dim=pair_input_dim,
+            pair_extra_dim=pair_extra_dim,
+            remove_self_pair=remove_self_pair,
+            use_pre_activation_pair=use_pre_activation_pair,
+            embed_dims=[],
+            pair_embed_dims=pair_embed_dims,
+            num_heads=num_heads,
+            num_layers=num_layers,
+            num_cls_layers=num_cls_layers,
+            block_params=block_params,
+            cls_block_params=cls_block_params,
+            fc_params=fc_params,
+            activation=activation,
+            # misc
+            version=version,
+            weight_init=weight_init,
+            fix_init=fix_init,
+            trim=False,
+            for_inference=for_inference,
+            for_segmentation=for_segmentation,
+            use_amp=use_amp,
+        )
+
+    @torch.jit.ignore
+    def no_weight_decay(self):
+        return {
+            "part.cls_token",
+        }
+
+    def forward(self, *args):
+        # args: (x, v, mask) triplets, one per entry in self.branches, in that
+        # order -- matches how the dataloader positionally feeds tensors built
+        # from data_config.input_names (itself derived from the yaml's
+        # `inputs:` group order).
+        n_branches = len(self.branches)
+        if len(args) != 3 * n_branches:
+            raise ValueError(
+                f"ParticleTransformerTaggerMuon: expected {3 * n_branches} input "
+                f"tensors for branches {self.branches}, got {len(args)}. Check "
+                f"that the data config's `inputs:` groups match pf(+lt)(+sv)+lepton."
+            )
+
+        with torch.no_grad():
+            xs, vs, masks = [], [], []
+            for i, name in enumerate(self.branches):
+                x, v, mask = args[3 * i], args[3 * i + 1], args[3 * i + 2]
+                x, v, mask, _ = getattr(self, f"{name}_trimmer")(x, v, mask)
+                xs.append(x)
+                vs.append(v)
+                masks.append(mask)
+            v = torch.cat(vs, dim=2)
+            mask = torch.cat(masks, dim=2)
+
+        x = torch.cat([getattr(self, f"{name}_embed")(t) for name, t in zip(self.branches, xs)], dim=1)
+
+        return self.part(x, v, mask)
+
+
+class ParticleTransformerTagger(nn.Module):
     def __init__(
         self,
         pf_input_dim,
         lt_input_dim,
         sv_input_dim,
-        lepton_input_dim,
         num_classes=None,
         # network configurations
         pair_input_type="pp",
@@ -1416,12 +1568,10 @@ class ParticleTransformerTaggerMuon(nn.Module):
         self.pf_trimmer = SequenceTrimmer(enabled=trim and not for_inference)
         self.lt_trimmer = SequenceTrimmer(enabled=trim and not for_inference)
         self.sv_trimmer = SequenceTrimmer(enabled=trim and not for_inference)
-        self.lepton_trimmer = SequenceTrimmer(enabled=trim and not for_inference)
 
         self.pf_embed = Embed(pf_input_dim, embed_dims, activation=activation)
         self.lt_embed = Embed(lt_input_dim, embed_dims, activation=activation)
         self.sv_embed = Embed(sv_input_dim, embed_dims, activation=activation)
-        self.lepton_embed = Embed(lepton_input_dim, embed_dims, activation=activation)
 
         self.part = ParticleTransformer(
             input_dim=embed_dims[-1],
@@ -1460,8 +1610,7 @@ class ParticleTransformerTaggerMuon(nn.Module):
     def forward(self,
                 pf_x, pf_v=None, pf_mask=None,
                 lt_x=None, lt_v=None, lt_mask=None,
-                sv_x=None, sv_v=None, sv_mask=None,
-                lepton_x=None, lepton_v=None, lepton_mask=None
+                sv_x=None, sv_v=None, sv_mask=None
                 ):
         # x: (N, C, P)
         # v: (N, 4, P) [px,py,pz,energy]
@@ -1471,15 +1620,13 @@ class ParticleTransformerTaggerMuon(nn.Module):
             pf_x, pf_v, pf_mask, _ = self.pf_trimmer(pf_x, pf_v, pf_mask)
             lt_x, lt_v, lt_mask, _ = self.lt_trimmer(lt_x, lt_v, lt_mask)
             sv_x, sv_v, sv_mask, _ = self.sv_trimmer(sv_x, sv_v, sv_mask)
-            lepton_x, lepton_v, lepton_mask, _ = self.lepton_trimmer(lepton_x, lepton_v, lepton_mask)
-            v = torch.cat([pf_v, lt_v, sv_v , lepton_v], dim=2)
-            mask = torch.cat([pf_mask, lt_mask, sv_mask, lepton_mask], dim=2)
+            v = torch.cat([pf_v, lt_v, sv_v ], dim=2)
+            mask = torch.cat([pf_mask, lt_mask, sv_mask], dim=2)
 
         pf_x = self.pf_embed(pf_x)  # after embed: (batch, seq_len, embed_dim)
         lt_x = self.lt_embed(lt_x)
         sv_x = self.sv_embed(sv_x)
-        lepton_x = self.lepton_embed(lepton_x)
-        x = torch.cat([pf_x, lt_x, sv_x, lepton_x], dim=1)
+        x = torch.cat([pf_x, lt_x, sv_x], dim=1)
 
         return self.part(x, v, mask)
 

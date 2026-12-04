@@ -1,0 +1,676 @@
+### = electron_ParT_v5auxdscb.yaml (own inputs and scaling) without the ParTLL observers, + observers for the Parquet test. Test step only.
+### = electron_ParT_v5aux.yaml (copy for networks/ParT_electron_v5auxdscb.py, DSCB pT head).
+treename: ntuplizer_electron/Events
+
+### v5aux data config: inputs identical to electron_ParT_v5.yaml; labels for 3 outputs (6 classes,
+### charge flip, pT regression), model networks/ParT_electron_v5aux.py.
+### v5 data config: 2024 trees trainingTest_v1 (LEPTON_TREE_CONTENT.md), model networks/ParT_electron_v5.py.
+### RAW INPUTS ONLY: every input is a tree branch as written by CMSSW
+### (LeptonTagInfoCollectionProducer), so training and CMSSW inference use the
+### same numbers. `new_variables` holds only the training labels.
+###
+### Every branch of the electron tree (446) is listed. Commented lines are NOT
+### used; the tag gives the reason:
+###   [never]  truth, comparison IDs/isolation, sample tags, event numbers
+###   [dup]    another stored branch carries the same information
+###   [abs]    absolute detector position or index (dead channels, no physics)
+###   [vec]    used only as a raw vector channel
+###   [raw]    heavy-tailed raw value; a stored log/asinh form is used
+###   [rare]   almost constant
+###   [tree?]  useful as a ratio; add to the tree if wanted (not computed here)
+### Preprocessing: plain name = automatic median/IQR standardization + clip at
+### +-5; [name, null] = no transformation (flags, small integers, eta/phi
+### offsets, vector channels). A branch used in two groups must have the same
+### form in both, so names shared with *_vectors are [name, null]; every input
+### group in the model starts with BatchNorm, which scales them.
+### Conventions (checked): *_eta_rel = Lepton_eta - eta(X), *_phi_rel =
+### dphi(Lepton_phi, X); *_reltrk the same w.r.t. Lepton_trkCaloEta/Phi.
+### Lengths (trainingTest_v1, all files, selection): electrons above the length: CPF 48 0.4%,
+###   NPF 24 0.2%, LT 8 0.4%, SV 4 0.06%, CL 12 0.9%, RH 64 0.01%, RHO 48 1.3%, HH 48 3.1%,
+###   ES 128 0.5%, ESC 48 0.9% (tree cap 100). A strip that links past the ESC length
+###   gets no link bias in the model.
+### CL and ESC rows must keep their order: RH_clIdx, RHO_clIdx, ES_clIdx are row
+### positions in them.
+
+selection:
+   ((Lepton_pt > 5) & (Lepton_pt < 1000) & (np.abs(Lepton_eta) < 2.5) & (Lepton_genCategory >= 1) & (Lepton_genCategory <= 10) & (event % 10 < 9))
+
+test_time_selection:
+   ((Lepton_pt > 5) & (Lepton_pt < 1000) & (np.abs(Lepton_eta) < 2.5) & (Lepton_genCategory >= 1) & (Lepton_genCategory <= 10) & (event % 10 >= 9))
+
+new_variables:
+   # observer only: the tree stores event as uint64, which the torch DataLoader cannot collate
+   event_no: ak.values_astype(event, 'int64')
+
+preprocess:
+   method: manual
+   data_fraction: 0.1
+
+inputs:
+   # ================================================== CPF (charged PF candidates)
+   cpf_features:
+      length: 48
+      vars:
+         - [CPF_pt_log, -0.3926, 1.019, -5, 5]  # 0.2% beyond +-5
+         - [CPF_pt_rel_log, -3.107, 0.7103, -5, 5]
+         - [CPF_energy_glob_log, 0.2401, 0.9011, -5, 5]
+         - [CPF_qrel, null]
+         - [CPF_isElectron, null]
+         - [CPF_isMuon, null]
+         - [CPF_isChargedHadron, null]
+         - [CPF_isLeptonCand, null]
+         - [CPF_inLeptonFootprint, null]
+         - [CPF_inSV, null]
+         - [CPF_fromPV, null]
+         - [CPF_puppiWeightNoLep, null]
+         - [CPF_dz_asinh, 7.42e-05, 0.4673, -5, 5]
+         - [CPF_dzsig_asinh, 0.01661, 0.1595, -5, 5]
+         - [CPF_dxyRes_asinh, 0.00142, 1.26, -10, 10]
+         - [CPF_dxysig_asinh, 0.003622, 0.9484, -10, 10]
+         - [CPF_caloFraction, 0.42, 1.923, -5, 5]
+         - [CPF_hcalFraction, null]
+         - [CPF_lostInnerHits, null]
+         - [CPF_numberOfPixelHits, null]
+         - [CPF_trackerLayersWithMeasurement, null]
+         - [CPF_qoverp, 0.04568, 0.479, -5, 5]
+         - [CPF_qdotp_asinh, 0.1923, 1.067, -10, 10]
+         - [CPF_ass, null]
+         - [CPF_chi2_asinh, 0, 1.688, -10, 10]  # 0.7% beyond +-10
+         - [CPF_eta_rel, null]
+         - [CPF_phi_rel, null]
+         - [CPF_dR_lep, null]
+         # - CPF_dxy_asinh          [raw] old scale (1 cm); CPF_dxyRes_asinh (0.02 cm) is used
+         # - CPF_svIdx              [link] row in SV; CPF_inSV is the flag input
+         # - CPF_px_glob, CPF_py_glob, CPF_pz_glob, CPF_energy_glob  [vec]
+         # - CPF_mask               mask group
+   cpf_vectors:
+      length: 48
+      vars:
+         - [CPF_px_glob, null]
+         - [CPF_py_glob, null]
+         - [CPF_pz_glob, null]
+         - [CPF_energy_glob, null]
+         - [CPF_eta_rel, null]
+         - [CPF_phi_rel, null]
+   cpf_mask:
+      length: 48
+      vars:
+         - [CPF_mask, null]
+   # ================================================== NPF (photons, neutral hadrons)
+   npf_features:
+      length: 24
+      vars:
+         - [NPF_pt_log, -0.1676, 0.968, -5, 5]
+         - [NPF_pt_rel_log, -2.791, 0.7174, -5, 5]
+         - [NPF_energy_glob_log, 0.2607, 0.8692, -5, 5]
+         - [NPF_isPhoton, null]
+         - [NPF_inLeptonFootprint, null]
+         - [NPF_caloFraction, null]
+         - [NPF_puppiWeightNoLep, null]
+         - [NPF_eta_rel, null]
+         - [NPF_phi_rel, null]
+         - [NPF_dR_lep, null]
+         # - NPF_px_glob, NPF_py_glob, NPF_pz_glob, NPF_energy_glob  [vec]
+         # - NPF_mask               mask group
+   npf_vectors:
+      length: 24
+      vars:
+         - [NPF_px_glob, null]
+         - [NPF_py_glob, null]
+         - [NPF_pz_glob, null]
+         - [NPF_energy_glob, null]
+         - [NPF_eta_rel, null]
+         - [NPF_phi_rel, null]
+   npf_mask:
+      length: 24
+      vars:
+         - [NPF_mask, null]
+   # ================================================== LT (lost tracks)
+   lt_features:
+      length: 8
+      vars:
+         - [LT_pt_log, 0.1056, 0.8149, -5, 5]
+         - [LT_pt_rel_log, -2.563, 0.6813, -5, 5]
+         - [LT_energy_glob_log, 1.138, 0.763, -5, 5]
+         - [LT_qrel, null]
+         - [LT_isChargedHadron, null]
+         - [LT_isMuon, null]
+         - [LT_fromPV, null]
+         - [LT_dz_asinh, 0.0003928, 0.4037, -5, 5]
+         - [LT_dzsig_asinh, 0.05093, 0.2062, -5, 5]
+         - [LT_dxy_asinh, -0.0001955, 0.7665, -5, 5]
+         - [LT_dxysig_asinh, -0.03024, 0.2775, -5, 5]
+         - [LT_lostInnerHits, null]
+         - [LT_numberOfPixelHits, null]
+         - [LT_trackerLayersWithMeasurement, null]
+         - [LT_qoverp, 0.04692, 0.6884, -5, 5]
+         - [LT_qdotp_asinh, 0.251, 0.6084, -5, 5]
+         - [LT_ass, null]
+         - [LT_chi2_asinh, 0, 1.646, -10, 10]  # 0.2% beyond +-10
+         - [LT_quality, null]
+         - [LT_eta_rel, null]
+         - [LT_phi_rel, null]
+         - [LT_dR_lep, null]
+         # - LT_px_glob, LT_py_glob, LT_pz_glob, LT_energy_glob  [vec]
+         # - LT_mask                mask group
+   lt_vectors:
+      length: 8
+      vars:
+         - [LT_px_glob, null]
+         - [LT_py_glob, null]
+         - [LT_pz_glob, null]
+         - [LT_energy_glob, null]
+         - [LT_eta_rel, null]
+         - [LT_phi_rel, null]
+   lt_mask:
+      length: 8
+      vars:
+         - [LT_mask, null]
+   # ================================================== SV (secondary vertices)
+   sv_features:
+      length: 4
+      vars:
+         - [SV_pt_log, 2.877, 1.138, -5, 5]
+         - [SV_energy_glob_log, 3.369, 1.068, -5, 5]
+         - [SV_enratio_log, 0.2046, 1.051, -5, 5]
+         - [SV_mass_log, 0.2342, 1.335, -5, 5]
+         - [SV_d3d_asinh, 0.4652, 1.505, -5, 5]  # 0.5% beyond +-5
+         - [SV_d3dsig_asinh, 2.956, 0.7547, -5, 5]
+         - [SV_dxy_asinh, 0.294, 2.08, -10, 10]
+         - [SV_dxysig_asinh, 2.953, 0.7562, -5, 5]
+         - [SV_ndof, 2.439, 0.5095, -10, 10]
+         - [SV_chi2_log, 0.646, 0.5845, -10, 10]
+         - [SV_cospAngle, null]
+         - [SV_nTracks, null]
+         - [SV_eta_rel, null]
+         - [SV_phi_rel, null]
+         - [SV_dR_lep, null]
+         # - SV_chi2norm            [raw] vertexNdof < 0 for 0.7%; SV_chi2_log and SV_ndof are used
+         # - SV_px_glob, SV_py_glob, SV_pz_glob, SV_energy_glob  [vec]
+         # - SV_mask                mask group
+   sv_vectors:
+      length: 4
+      vars:
+         - [SV_px_glob, null]
+         - [SV_py_glob, null]
+         - [SV_pz_glob, null]
+         - [SV_energy_glob, null]
+         - [SV_eta_rel, null]
+         - [SV_phi_rel, null]
+   sv_mask:
+      length: 4
+      vars:
+         - [SV_mask, null]
+   # ================================================== CL (ECAL PF clusters; queries of the ECAL decoder)
+   cl_features:
+      length: 12
+      vars:
+         - [CL_eMaxOverE, null]
+         - [CL_energy_log, 1.75, 0.6093, -5, 5]
+         - [CL_r9, 1, 25.5, -10, 10]  # sentinel 0 -> -10  # 3.4% beyond +-10
+         - [CL_sigmaIetaIeta, null]
+         - [CL_sigmaIphiIphi, null]
+         - [CL_hasShape, null]
+         - [CL_hasHits, null]
+         - [CL_nCrystals, 4, 0.2222, -5, 5]  # 0.3% beyond +-5
+         - [CL_trel_asinh, 0, 0.8048, -5, 5]
+         - [CL_inSC, null]
+         - [CL_isSeed, null]
+         - [CL_eta_rel, null]
+         - [CL_phi_rel, null]
+         - [CL_eta_reltrk, null]
+         - [CL_phi_reltrk, null]
+         - [CL_dR_lep, 0.1001, 8.805, -5, 5]  # 0.2% beyond +-5
+         # - CL_px_glob, CL_py_glob, CL_pz_glob, CL_energy_glob  [vec]
+         # - CL_mask                mask group
+   cl_vectors:
+      length: 12
+      vars:
+         - [CL_px_glob, null]
+         - [CL_py_glob, null]
+         - [CL_pz_glob, null]
+         - [CL_energy_glob, null]
+         - [CL_eta_rel, null]
+         - [CL_phi_rel, null]
+   cl_mask:
+      length: 12
+      vars:
+         - [CL_mask, null]
+   # ================================================== RH (SC crystals; ECAL encoder 1)
+   rh_features:
+      length: 64
+      vars:
+         - [RH_energy_log, 0.3113, 0.8332, -5, 5]
+         - [RH_efrac_log, -3.333, 0.7123, -5, 5]
+         - [RH_erel_log, -3.31, 0.7262, -5, 5]
+         - [RH_eerr_rel, null]
+         - [RH_rank_asinh, 1.048, 1.214, -5, 5]
+         - [RH_dR_log, -2.892, 1.232, -5, 5]
+         - [RH_eta_rel, null]
+         - [RH_phi_rel, null]
+         - [RH_eta_reltrk, null]
+         - [RH_phi_reltrk, null]
+         - [RH_i1_asinh, 0, 2.078, -5, 5]  # 0.3% beyond +-5
+         - [RH_i2_asinh, 0, 1.135, -5, 5]
+         - [RH_isBarrel, null]
+         - [RH_trel_asinh, 0.04757, 0.6214, -5, 5]
+         - [RH_tsig_asinh, 0, 1.352, -5, 5]  # 0.3% beyond +-5
+         - [RH_sigt_log, 0.7012, 1.478, -5, 5]
+         - [RH_isTimeValid, null]
+         - [RH_isTimeErrorValid, null]
+         - [RH_chi2, 5.039, 0.2835, -5, 5]
+         - [RH_fraction, 1, 2.001, -5, 5]
+         - [RH_clusterFrac, null]
+         - [RH_clusterFrac2, null]
+         - [RH_isSeedCrystal, null]
+         - [RH_inSeedCluster, null]
+         - [RH_rfnz, null]
+         # - RH_tsig                [raw] RH_tsig_asinh is used
+         # - RH_ieta, RH_iphi, RH_ix, RH_iy    [abs]
+         # - RH_clusterIdx, RH_clusterIdx2  [dup] SC cluster index; RH_clIdx (CL row) is used
+         # - RH_px_glob, RH_py_glob, RH_pz_glob, RH_energy_glob, RH_i1, RH_i2, RH_clIdx  [vec]
+         # - RH_mask                mask group
+   rh_vectors:
+      length: 64
+      vars:
+         - [RH_px_glob, null]
+         - [RH_py_glob, null]
+         - [RH_pz_glob, null]
+         - [RH_energy_glob, null]
+         - [RH_eta_rel, null]
+         - [RH_phi_rel, null]
+         - [RH_i1, null]
+         - [RH_i2, null]
+         - [RH_isBarrel, null]
+         - [RH_clIdx, null]
+   rh_mask:
+      length: 64
+      vars:
+         - [RH_mask, null]
+   # ================================================== RHO (other kept crystals; ECAL encoder 1)
+   rho_features:
+      length: 48
+      vars:
+         - [RHO_energy_log, -1.372, 1.243, -5, 5]  # 0.3% beyond +-5
+         - [RHO_eerr_rel, 0.6243, 2.889, -5, 5]  # 0.3% beyond +-5
+         - [RHO_dR_log, -2.467, 1.459, -5, 5]
+         - [RHO_eta_rel, null]
+         - [RHO_phi_rel, null]
+         - [RHO_eta_reltrk, null]
+         - [RHO_phi_reltrk, null]
+         - [RHO_i1, null]
+         - [RHO_i2, null]
+         - [RHO_isBarrel, null]
+         - [RHO_trel_asinh, -0.403, 0.3662, -5, 5]
+         - [RHO_isTimeValid, null]
+         - [RHO_isTimeErrorValid, null]
+         - [RHO_chi2, 5.039, 0.2835, -5, 5]  # 0.1% beyond +-5
+         - [RHO_rfnz, null]
+         # - RHO_px_glob, RHO_py_glob, RHO_pz_glob, RHO_energy_glob, RHO_clIdx  [vec]
+         # - RHO_mask               mask group
+   rho_vectors:
+      length: 48
+      vars:
+         - [RHO_px_glob, null]
+         - [RHO_py_glob, null]
+         - [RHO_pz_glob, null]
+         - [RHO_energy_glob, null]
+         - [RHO_eta_rel, null]
+         - [RHO_phi_rel, null]
+         - [RHO_i1, null]
+         - [RHO_i2, null]
+         - [RHO_isBarrel, null]
+         - [RHO_clIdx, null]
+   rho_mask:
+      length: 48
+      vars:
+         - [RHO_mask, null]
+   # ================================================== HH (HCAL rechits; HCAL encoder 1)
+   ### Storage rule: HH is stored for 100% of electrons above pT 20 GeV but only
+   ### for 4-42% below (class- and sample-dependent). The model drops HH for a
+   ### random 30% of electrons in training (hh_dropout); check ROCs per pT bin.
+   hh_features:
+      length: 48
+      vars:
+         - [HH_energy_log, -1.093, 0.8796, -5, 5]
+         - [HH_depth, null]
+         - [HH_isBarrel, null]
+         - [HH_eta_rel, null]
+         - [HH_phi_rel, null]
+         - [HH_eta_reltrk, null]
+         - [HH_phi_reltrk, null]
+         - [HH_dR_lep, 0.1979, 11.66, -5, 5]
+         # - HH_ieta, HH_iphi       [abs]
+         # - HH_px_glob, HH_py_glob, HH_pz_glob, HH_energy_glob  [vec]
+         # - HH_mask                mask group
+   hh_vectors:
+      length: 48
+      vars:
+         - [HH_px_glob, null]
+         - [HH_py_glob, null]
+         - [HH_pz_glob, null]
+         - [HH_energy_glob, null]
+         - [HH_eta_rel, null]
+         - [HH_phi_rel, null]
+         - [HH_depth, null]
+   hh_mask:
+      length: 48
+      vars:
+         - [HH_mask, null]
+   # ================================================== ES (preshower strips; ES encoder 1, endcap only)
+   es_features:
+      length: 128
+      vars:
+         - [ES_energy_log, -0.7904, 1.048, -5, 5]
+         - [ES_plane, null]
+         - [ES_eta_rel, null]
+         - [ES_phi_rel, null]
+         - [ES_eta_reltrk, null]
+         - [ES_phi_reltrk, null]
+         - [ES_dR_lep, 0.06229, 18.84, -10, 10]
+         # - ES_clIdx               [vec]
+         # - ES_mask                mask group
+   es_vectors:
+      length: 128
+      vars:
+         - [ES_eta_rel, null]
+         - [ES_phi_rel, null]
+         - [ES_plane, null]
+         - [ES_clIdx, null]
+   es_mask:
+      length: 128
+      vars:
+         - [ES_mask, null]
+   # ================================================== ESC (preshower clusters; queries of the ES decoder)
+   esc_features:
+      length: 48
+      vars:
+         - [ESC_nStrips, null]
+         - [ESC_energy_log, -0.3469, 0.7921, -5, 5]
+         - [ESC_plane, null]
+         - [ESC_inSC, null]
+         - [ESC_eta_rel, null]
+         - [ESC_phi_rel, null]
+         - [ESC_eta_reltrk, null]
+         - [ESC_phi_reltrk, null]
+         - [ESC_dR_lep, 0.0687, 17.95, -5, 5]  # 0.5% beyond +-5
+         # - ESC_px_glob, ESC_py_glob, ESC_pz_glob, ESC_energy_glob  [vec]
+         # - ESC_mask               mask group
+   esc_vectors:
+      length: 48
+      vars:
+         - [ESC_px_glob, null]
+         - [ESC_py_glob, null]
+         - [ESC_pz_glob, null]
+         - [ESC_energy_glob, null]
+         - [ESC_eta_rel, null]
+         - [ESC_phi_rel, null]
+   esc_mask:
+      length: 48
+      vars:
+         - [ESC_mask, null]
+   # ================================================== lepton
+   lepton_features:
+      length: 1
+      vars:
+         # kinematics
+         - [Lepton_pt_log, 2.863, 1.038, -5, 5]
+         - [Lepton_energy_log, 3.43, 0.9601, -5, 5]
+         - [Lepton_eta, 0.03103, 0.7349, -5, 5]
+         # impact parameters
+         - [Lepton_dxyRes_asinh, -0.01742, 0.7593, -5, 5]  # 0.3% beyond +-5
+         - [Lepton_dxy_sig_asinh, -0.02946, 0.7629, -5, 5]
+         - [Lepton_dzRes_asinh, 0.0001973, 1.327, -10, 10]  # 0.1% beyond +-10
+         - [Lepton_dz_sig_asinh, 0.001054, 0.5868, -5, 5]  # 0.3% beyond +-5
+         - [Lepton_sip3dRes_asinh, 0.02124, 1.152, -10, 10]
+         - [Lepton_sip3d_sig_asinh, 0.1611, 0.4848, -5, 5]
+         # jet and pileup (isolation: never an input)
+         - [Lepton_dr03HcalDepth1TowerSumEt_Rel, 0.06118, 7.059, -10, 10]  # 0.6% beyond +-10
+         - [Lepton_jetPtRatio, 0.4459, 2.558, -5, 5]
+         - [Lepton_jetPtRelv2_asinh, 1.238, 0.8748, -5, 5]
+         - [Lepton_jetNDauChargedMVASel, 3, 0.4, -5, 5]  # 0.4% beyond +-5
+         - [Lepton_rho, 31.69, 0.1071, -5, 5]
+         # energy and momentum
+         - [Lepton_eoverp_log, 0.1444, 1.706, -5, 5]  # 0.4% beyond +-5
+         - [Lepton_eEleOverPout_log, 0.0334, 1.247, -5, 5]  # 0.2% beyond +-5
+         - [Lepton_eSeedOverPout_log, 0.3564, 1.096, -5, 5]
+         - [Lepton_ooEmooP_asinh, -0.1818, 1.117, -5, 5]
+         - [Lepton_fbrem, 0.3202, 2.572, -10, 10]  # 0.2% beyond +-10
+         - [Lepton_scFbrem, null]
+         - [Lepton_nBrems, null]
+         - [Lepton_qoverpSig, 21.17, 0.05978, -5, 5]
+         - [Lepton_scRawOverE, 0.8687, 5.805, -10, 10]  # 1.8% beyond +-10
+         - [Lepton_scSeedOverRaw, null]
+         - [Lepton_ecalEnergyErrRel, null]
+         - [Lepton_pCombErrRel, null]
+         # shower shape
+         - [Lepton_sigmaietaieta, null]
+         - [Lepton_sigmaiphiiphi, null]
+         - [Lepton_hasShape, null]
+         - [Lepton_sigmaIetaIphi_asinh, 0.0009778, 1.324, -5, 5]
+         - [Lepton_supcl_etaWidth, 0.009043, 193.4, -10, 10]
+         - [Lepton_supcl_phiWidth, 0.03301, 28.51, -5, 5]  # 0.2% beyond +-5
+         - [Lepton_e1x5bye5x5, null]
+         - [Lepton_e2x5OverE5x5, 0.9078, 10.15, -5, 5]  # 0.4% beyond +-5
+         - [Lepton_r9full, 0.8933, 4.782, -5, 5]  # 0.4% beyond +-5
+         - [Lepton_scNClusters, null]
+         - [Lepton_hcaloverecal_asinh, 1.36, 0.6224, -5, 5]
+         # preshower
+         - [Lepton_ES_sigmaXX, 0, 0.4435, -5, 5]
+         - [Lepton_ES_sigmaYY, 0, 0.49, -5, 5]
+         - [Lepton_ES_sigmaRR, 0, 0.4134, -5, 5]  # 0.2% beyond +-5
+         - [Lepton_hasES, null]
+         - [Lepton_psOverRaw, 0, 12.46, -5, 5]  # 0.5% beyond +-5
+         - [Lepton_ps1OverRaw, 0, 20.91, -10, 10]
+         - [Lepton_ps2OverRaw, 0, 28.81, -5, 5]  # 0.4% beyond +-5
+         # track-cluster matching
+         - [Lepton_dEtaInSeed_asinh, 0.001323, 1.041, -5, 5]
+         - [Lepton_deltaetacltrkcalo_asinh, 0.0007629, 0.9253, -5, 5]
+         - [Lepton_dEtaEleTrkCalo_asinh, 0.001788, 1.029, -5, 5]  # 0.1% beyond +-5
+         - [Lepton_dEtaSCTrkVtx_asinh, 0.005102, 0.9902, -5, 5]
+         - [Lepton_dPhiSCTrkVtx_asinh, -0.001189, 0.8236, -5, 5]
+         - [Lepton_dPhiEleTrkCalo_asinh, -0.002003, 1.213, -5, 5]
+         - [Lepton_dPhiSeedTrkCalo_asinh, -0.0009179, 0.9629, -5, 5]
+         # track quality and charge consistency
+         - [Lepton_gsfNValidHits, null]
+         - [Lepton_gsfNPixelHits, null]
+         - [Lepton_gsfNPixelLayers, null]
+         - [Lepton_gsfNTrackerLayers, null]
+         - [Lepton_gsfNLostOuterHits, null]
+         - [Lepton_gsfFirstHitLayer, null]
+         - [Lepton_gsfHasHitBPix1, null]
+         - [Lepton_missingInnerHits, null]
+         - [Lepton_closeTrackNLayers, null]
+         - [Lepton_ctfGsfOverlap, null]
+         - [Lepton_isGsfCtfChargeConsistent, null]
+         - [Lepton_isGsfCtfScPixChargeConsistent, null]
+         - [Lepton_isGsfScPixChargeConsistent, null]
+         - [Lepton_ecalDriven, null]
+         - [Lepton_trackerDriven, null]
+         - [Lepton_class, null]
+         # conversion
+         - [Lepton_passConversionVeto, null]
+         - [Lepton_hasMatchedConv, null]
+         - [Lepton_convNMatched, null]
+         - [Lepton_convNGood, null]
+         - [Lepton_convNSingleLeg, null]
+         - [Lepton_hasConvPartner, null]
+         - [Lepton_convDcot, 0, 7.039, -10, 10]
+         - [Lepton_convDist, -0.0332, 11.37, -10, 10]  # 0.8% beyond +-10
+         - [Lepton_convRadius, 0.3657, 0.2299, -10, 10]  # 0.7% beyond +-10
+         - [Lepton_hasConvVtx, null]
+         - [Lepton_convVtxProb, null]
+         - [Lepton_convVtxLxy, 0, 0.06449, -5, 5]
+         # - Lepton_convVtxRho      [dup] = Lepton_convVtxLxy within 0.03 cm for 98%
+         - [Lepton_convVtxMass, 0, 4.246, -5, 5]  # 0.3% beyond +-5
+         - [Lepton_convVtxDCot, 0, 59.85, -5, 5]  # 0.3% beyond +-5
+         - [Lepton_convVtxDPhiTrk, 0, 21.4, -5, 5]  # 0.3% beyond +-5
+         - [Lepton_convVtxNHitsBefore, null]
+         # gaps
+         - [Lepton_isEBEEGap, null]
+         - [Lepton_isEBEtaGap, null]
+         - [Lepton_isEBPhiGap, null]
+         - [Lepton_isEEDeeGap, null]
+         # rechit summaries (computed with the duplicate crystals until the ntuplizer fix)
+         - [Lepton_nRH_asinh, 0.8089, 2.196, -5, 5]
+         - [Lepton_RHesum_log, 3.368, 0.8747, -5, 5]
+         - [Lepton_RHcoreFrac, null]
+         - [Lepton_RHtrms, 2.459, 0.5286, -10, 10]  # 0.2% beyond +-10
+         - [Lepton_RHeoot, null]
+         - [Lepton_RHscFrac, null]
+         # ---- not used
+         # - Lepton_pt, Lepton_energy  [raw]
+         # - Lepton_phi             [abs]
+         # - Lepton_scEta, Lepton_scPhi, Lepton_trkCaloEta, Lepton_trkCaloPhi  [abs]
+         # - Lepton_px, Lepton_py, Lepton_pz, Lepton_veta, Lepton_vphi  [vec] (veta, vphi: constant 0)
+         # - Lepton_charge          [dup] sign only; charge-consistency flags are used
+         # - Lepton_ctfCharge       [dup] 0 exactly when Lepton_ctfGsfOverlap == 0
+         # - Lepton_gsfChargeMode, Lepton_scPixCharge  [dup] charge-consistency flags
+         # - Lepton_dxy, Lepton_dxy_sig, Lepton_dz, Lepton_sip3d, Lepton_sip3d_sig  [raw]
+         # - Lepton_dxy_asinh, Lepton_dz_asinh, Lepton_sip3d_asinh  [raw] old scale (1 cm); the *Res_asinh forms are used
+         # - Lepton_eoverp          [raw] Lepton_eoverp_log
+         # - Lepton_eEleOverPout, Lepton_eSeedOverPout  [raw] _log forms
+         # - Lepton_ooEmooP, Lepton_sigmaIetaIphi  [raw] _asinh forms
+         # - Lepton_dEtaInSeed, Lepton_deltaetacltrkcalo, Lepton_dEtaEleTrkCalo, Lepton_dEtaSCTrkVtx  [raw] _asinh forms
+         # - Lepton_dPhiSCTrkVtx, Lepton_dPhiEleTrkCalo, Lepton_dPhiSeedTrkCalo  [raw] _asinh forms
+         # - Lepton_hcaloverecal    [raw] Lepton_hcaloverecal_asinh
+         # - Lepton_miniPFRelIso_all, Lepton_miniRelIsoCharged, Lepton_miniRelIsoNeutral, Lepton_pfRelIso03_all  [never] isolation: selection and comparison only
+         # - Lepton_ISO_pfRelIso03_chg, Lepton_ISO_pfRelIso04_all  [never] isolation: selection and comparison only
+         # - Lepton_pIn, Lepton_pOut  [dup] eoverp, eEleOverPout, fbrem = 1 - pOut/pIn
+         # - Lepton_trkPMode, Lepton_trkPModeError  [dup] Lepton_qoverpSig
+         # - Lepton_scEnergy, Lepton_ecalEnergy  [dup] Lepton_energy, eoverp
+         # - Lepton_scRawEnergy, Lepton_scSeedEnergy  [dup] Lepton_scRawOverE, Lepton_scSeedOverRaw
+         # - Lepton_e5x5, Lepton_e2x5Max  [dup] Lepton_e2x5OverE5x5
+         # - Lepton_ecalEnergyError, Lepton_pCombError  [dup] Lepton_ecalEnergyErrRel, Lepton_pCombErrRel
+         # - Lepton_scPreshowerEnergy, Lepton_scPreshowerEnergyPlane1, Lepton_scPreshowerEnergyPlane2  [dup] *OverRaw forms
+         # - Lepton_rhoCentralNeutral, Lepton_nPV  [dup] Lepton_rho
+         # - Lepton_RHO_coverage    [never] identifies the sample
+         # - Lepton_ID_ParTLL_fake                  [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_ParTLL_heavy                 [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_ParTLL_light                 [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_ParTLL_prompt                [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_ParTLL_tau                   [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_cutBased                     [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_cutBasedHEEP                 [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_mvaHZZIso                    [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_mvaIso                       [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_mvaIso_WP80                  [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_mvaIso_WP90                  [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_mvaIso_WPHZZ                 [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_mvaNoIso                     [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_mvaNoIso_WP80                [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_mvaNoIso_WP90                [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ID_promptMVA                    [never] comparison ID (ParTLL_* = deployed model, observer)
+         # - Lepton_ISO_pfRelIso03_chg              [never] comparison isolation
+         # - Lepton_ISO_pfRelIso04_all              [never] comparison isolation
+         # - Lepton_genCatChargeFlip                [never] truth
+         # - Lepton_genCategory                     [never] truth
+         # - Lepton_genChargeFlip                   [never] truth
+         # - Lepton_genConvRadius                   [never] truth
+         # - Lepton_genDressedEnergy                [never] truth
+         # - Lepton_genDressedEta                   [never] truth
+         # - Lepton_genDressedPhi                   [never] truth
+         # - Lepton_genDressedPt                    [never] truth
+         # - Lepton_genEMEnergySC                   [never] truth
+         # - Lepton_genEMFracSC                     [never] truth
+         # - Lepton_genEnergy                       [never] truth
+         # - Lepton_genEta                          [never] truth
+         # - Lepton_genFromDalitz                   [never] truth
+         # - Lepton_genFromPhoton                   [never] truth
+         # - Lepton_genHadEnergySC                  [never] truth
+         # - Lepton_genHadronPdgId                  [never] truth
+         # - Lepton_genHadronPt                     [never] truth
+         # - Lepton_genHasBAncestor                 [never] truth
+         # - Lepton_genHasCAncestor                 [never] truth
+         # - Lepton_genIdx                          [never] truth
+         # - Lepton_genLeadPhotonMotherPdgId        [never] truth
+         # - Lepton_genLeadPhotonPt                 [never] truth
+         # - Lepton_genMatchDR                      [never] truth
+         # - Lepton_genMother1PdgId                 [never] truth
+         # - Lepton_genMother2PdgId                 [never] truth
+         # - Lepton_genMother3PdgId                 [never] truth
+         # - Lepton_genNInCone                      [never] truth
+         # - Lepton_genNPUTrue                      [never] truth
+         # - Lepton_genNPi0PhotonsSC                [never] truth
+         # - Lepton_genNearestDR                    [never] truth
+         # - Lepton_genPdgId                        [never] truth
+         # - Lepton_genPhi                          [never] truth
+         # - Lepton_genPhotonMotherPdgId            [never] truth
+         # - Lepton_genPi0PhotonEFracSC             [never] truth
+         # - Lepton_genPromptDR                     [never] truth
+         # - Lepton_genPromptPtRatio                [never] truth
+         # - Lepton_genPt                           [never] truth
+         # - Lepton_genStatusFlags                  [never] truth
+         # - Lepton_genTrkMatchDR                   [never] truth
+         # - Lepton_genTrkMatchMotherPdgId          [never] truth
+         # - Lepton_genTrkMatchPdgId                [never] truth
+         # - Lepton_genTrkMatchPt                   [never] truth
+         # - Lepton_mask            mask group
+         # - genPartFlav, event, run, luminosityBlock  [never]
+         # - nCPF, nNPF, nLT, nSV, nCL, nRH, nRHO, nHH, nES, nESC  [never] counts tell the sample (storage rules)
+   lepton_vectors:
+      length: 1
+      vars:
+         - [Lepton_px, null]
+         - [Lepton_py, null]
+         - [Lepton_pz, null]
+         - [Lepton_energy, null]
+         - [Lepton_veta, null]
+         - [Lepton_vphi, null]
+   lepton_mask:
+      length: 1
+      vars:
+         - [Lepton_mask, null]
+
+labels:
+   type: custom
+   value:
+      # class index: codes 1,2 prompt | 3 tau | 4,5 b | 6 c | 7,8 conversion | 9,10 fake (TRUTH_CLASSES_HANDOFF.md section 4)
+      _label_: np.array([-1, 0, 0, 1, 2, 2, 3, 4, 4, 5, 5])[ak.to_numpy(Lepton_genCategory).astype('int64')]
+      # charge flip vs the gen lepton of the class: 1 / 0; -1 = not trained (codes 4-10)
+      flip_label: np.where(ak.to_numpy(Lepton_genCategory) <= 3, ak.to_numpy(Lepton_genCatChargeFlip), -1).astype('float32')
+      # pT regression, prompt (codes 1,2) with a dressed gen lepton only: target log(dressed gen pT / Lepton_pt)
+      reg_target: np.where((ak.to_numpy(Lepton_genCategory) <= 2) & (ak.to_numpy(Lepton_genDressedPt) > 0), np.log(np.maximum(ak.to_numpy(Lepton_genDressedPt), 1e-3) / ak.to_numpy(Lepton_pt)), 0).astype('float32')
+      # loss weight, 0 = no target. Flat in log(dressed gen pT), cap 10, mean 1 (train split, 4.66M prompt e;
+      # bins 6.5-204 GeV flat, capped below 6.5 and above 204 GeV)
+      reg_weight: np.where((ak.to_numpy(Lepton_genCategory) <= 2) & (ak.to_numpy(Lepton_genDressedPt) > 0), np.array([10, 9.078, 4.449, 2.32, 1.319, 0.8164, 0.5546, 0.4218, 0.4061, 0.5216, 0.7074, 1.136, 2.223, 5.344, 10, 10, 10, 10, 10, 10])[np.clip(np.digitize(ak.to_numpy(Lepton_genDressedPt), [5, 6.517, 8.493, 11.07, 14.43, 18.8, 24.51, 31.94, 41.63, 54.25, 70.71, 92.16, 120.1, 156.5, 204, 265.9, 346.6, 451.7, 588.7, 767.3, 1000]) - 1, 0, 19)], 0).astype('float32')
+
+### OPEN DECISION (not active): class balance and the class-sample tie.
+# weights:
+#    use_precomputed_weights: false
+#    reweight_method: flat
+#    reweight_vars:
+#       Lepton_pt: [5, 10, 15, 20, 30, 50, 100, 1000]
+#       Lepton_eta: [-2.5, -1.479, -0.8, 0, 0.8, 1.479, 2.5]
+#    reweight_classes: [prompt, tau, b, c, conversion, fake]
+#    class_weights: [1, 1, 1, 1, 1, 1]
+#    reweight_threshold: 15
+
+observers:
+   - event_no
+   - Lepton_pt
+   - Lepton_eta
+   - Lepton_genCategory
+   - Lepton_genCatChargeFlip
+   - Lepton_genDressedPt
+   - Lepton_charge
+   - Lepton_ID_mvaIso
+   - Lepton_ID_mvaNoIso
+   - Lepton_ID_promptMVA
+   - Lepton_phi
+   - Lepton_miniPFRelIso_all
+   - Lepton_sip3d_sig
+   - Lepton_dxy
+   - Lepton_dz
+   - luminosityBlock
+   - Lepton_ID_cutBased
+   - Lepton_ID_cutBasedHEEP
+   - Lepton_ID_mvaHZZIso
+   - Lepton_ID_mvaIso_WP80
+   - Lepton_ID_mvaIso_WP90
+   - Lepton_ID_mvaIso_WPHZZ
+   - Lepton_ID_mvaNoIso_WP80
+   - Lepton_ID_mvaNoIso_WP90
+   - Lepton_fbrem
+   - Lepton_scFbrem
+   - Lepton_scEta

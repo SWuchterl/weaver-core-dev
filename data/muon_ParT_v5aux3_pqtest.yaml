@@ -1,0 +1,378 @@
+### = muon_ParT_v5aux3_pq.yaml + observers for the test plots (phi, selection variables, luminosityBlock for the Z pairing,
+### reference IDs: comparison only, never inputs).
+### Use only for the test step (YAMLSUFFIX=_pqtest); the inputs and the scaling are the same.
+### = muon_ParT_v5aux3.yaml for DATASET=parts2024pq (ParTSamples2024/muon Parquet, all samples, 2026-10-30). Input scaling:
+### scripts/v5_preprocessing.py on data/filelists/parts2024pq_muon_scaling100.txt (100 files, 4.0 M muons), then the 4 'manual' scales
+### put back unchanged (Parquet: innerTrack_ptRatio_log |x| < 1e-6 for 95.6 %; picky/dyt/tpfms_ptRatio = 0 for 96.9 %); regression weights:
+### scripts/v5aux_reg_weights.py --eta 2.4 on data/filelists/parts2024pq_muon_prompt_every10.txt (3168 files, 132.6 M prompt muons).
+### Muon v5aux3 (2026-10-22): muon_ParT_v5.yaml + 29 lepton features (muonvars production: track pT ratios, same-charge
+### flags, muon hits of the refits, station flags, kink_log, local_chi2_log, trkChi2 again, as it is now filled), labels
+### for networks/ParT_muon_v5aux3.py (5 classes, conversion merged into fake, 3 pT targets, no flip). Preprocessing: scripts/v5_preprocessing.py on
+### ParTSamples2024 TT + DYto2Mu (6 files); 4 'manual' scales set by hand afterwards (a rerun of the script overwrites them). Not used (new branches): IDs/isolation [never]; track eta/phi/charge/pt [dup/abs];
+### hasTuneP/hasBestTrack [rare]; jetPtRelv2_log [dup]; dxy/dz/sip3d_asinh [raw] (*Res forms used); rhoCentral*, nPV (as electron).
+### Muon v5-type config (2026-10-21): CPF/NPF/LT/SV groups as data/electron_ParT_v5.yaml, muon lepton features, no
+### calorimeter groups, no inputs computed in weaver. Preprocessing of the CPF/NPF/LT/SV groups is still the
+### electron one: run scripts/v5_preprocessing.py on muon training files before a training.
+### Removed (constant in the genPreFSR test file): Lepton_hasInnerTrack/hasTuneP/hasBestTrack (= 1), NPF_inLeptonFootprint (= 0).
+### Removed: Lepton_trkChi2 (= 1.0 for every muon with a global track; ntupler issue reported).
+### Open: the conversion class has almost no muons (11 of 27 568 in the genPreFSR test file).
+treename: ntuplizer_muon/Events
+
+### v5 data config: 2024 trees trainingTest_v1 (LEPTON_TREE_CONTENT.md), model networks/ParT_electron_v5.py.
+### RAW INPUTS ONLY: every input is a tree branch as written by CMSSW
+### (LeptonTagInfoCollectionProducer), so training and CMSSW inference use the
+### same numbers. `new_variables` holds only the training labels.
+###
+### Every branch of the electron tree (446) is listed. Commented lines are NOT
+### used; the tag gives the reason:
+###   [never]  truth, comparison IDs/isolation, sample tags, event numbers
+###   [dup]    another stored branch carries the same information
+###   [abs]    absolute detector position or index (dead channels, no physics)
+###   [vec]    used only as a raw vector channel
+###   [raw]    heavy-tailed raw value; a stored log/asinh form is used
+###   [rare]   almost constant
+###   [tree?]  useful as a ratio; add to the tree if wanted (not computed here)
+### Preprocessing: plain name = automatic median/IQR standardization + clip at
+### +-5; [name, null] = no transformation (flags, small integers, eta/phi
+### offsets, vector channels). A branch used in two groups must have the same
+### form in both, so names shared with *_vectors are [name, null]; every input
+### group in the model starts with BatchNorm, which scales them.
+### Conventions (checked): *_eta_rel = Lepton_eta - eta(X), *_phi_rel =
+### dphi(Lepton_phi, X); *_reltrk the same w.r.t. Lepton_trkCaloEta/Phi.
+### Lengths (trainingTest_v1, all files, selection): electrons above the length: CPF 48 0.4%,
+###   NPF 24 0.2%, LT 8 0.4%, SV 4 0.06%, CL 12 0.9%, RH 64 0.01%, RHO 48 1.3%, HH 48 3.1%,
+###   ES 128 0.5%, ESC 48 0.9% (tree cap 100). A strip that links past the ESC length
+###   gets no link bias in the model.
+### CL and ESC rows must keep their order: RH_clIdx, RHO_clIdx, ES_clIdx are row
+### positions in them.
+
+selection:
+   ((Lepton_pt > 5) & (Lepton_pt < 1000) & (np.abs(Lepton_eta) < 2.4) & (Lepton_genCategory >= 1) & (Lepton_genCategory <= 10) & (event % 10 < 9))
+
+test_time_selection:
+   ((Lepton_pt > 5) & (Lepton_pt < 1000) & (np.abs(Lepton_eta) < 2.4) & (Lepton_genCategory >= 1) & (Lepton_genCategory <= 10) & (event % 10 >= 9))
+
+new_variables:
+   # labels only (TRUTH_CLASSES_HANDOFF.md section 4)
+   prompt: (Lepton_genCategory == 1) | (Lepton_genCategory == 2)
+   tau: (Lepton_genCategory == 3)
+   b: (Lepton_genCategory == 4) | (Lepton_genCategory == 5)
+   c: (Lepton_genCategory == 6)
+   conversion: (Lepton_genCategory == 7) | (Lepton_genCategory == 8)
+   fake: (Lepton_genCategory == 9) | (Lepton_genCategory == 10)
+   # observer only: the tree stores event as uint64, which the torch DataLoader cannot collate
+   event_no: ak.values_astype(event, 'int64')
+
+preprocess:
+   method: manual
+   data_fraction: 0.1
+
+inputs:
+   # ================================================== CPF (charged PF candidates)
+   cpf_features:
+      length: 48
+      vars:
+         - [CPF_pt_log, -0.4028, 0.9686, -5, 5]  # 0.2% beyond +-5
+         - [CPF_pt_rel_log, -3.015, 0.6862, -5, 5]
+         - [CPF_energy_glob_log, 0.229, 0.8752, -5, 5]
+         - [CPF_qrel, null]
+         - [CPF_isElectron, null]
+         - [CPF_isMuon, null]
+         - [CPF_isChargedHadron, null]
+         - [CPF_isLeptonCand, null]
+         - [CPF_inLeptonFootprint, null]
+         - [CPF_inSV, null]
+         - [CPF_fromPV, null]
+         - [CPF_puppiWeightNoLep, null]
+         - [CPF_dz_asinh, 2.415e-05, 0.464, -5, 5]
+         - [CPF_dzsig_asinh, 0.005964, 0.1586, -5, 5]
+         - [CPF_dxyRes_asinh, 0.001252, 1.312, -10, 10]
+         - [CPF_dxysig_asinh, 0.003796, 0.969, -10, 10]
+         - [CPF_caloFraction, 0.2, 1.942, -5, 5]
+         - [CPF_hcalFraction, 0, 5.882, -10, 10]
+         - [CPF_lostInnerHits, null]
+         - [CPF_numberOfPixelHits, null]
+         - [CPF_trackerLayersWithMeasurement, null]
+         - [CPF_qoverp, 0.02949, 0.4752, -5, 5]
+         - [CPF_qdotp_asinh, 0.1933, 1.074, -10, 10]
+         - [CPF_ass, null]
+         - [CPF_chi2_asinh, 0, 1.688, -10, 10]  # 0.5% beyond +-10
+         - [CPF_eta_rel, null]
+         - [CPF_phi_rel, null]
+         - [CPF_dR_lep, null]
+         # - CPF_dxy_asinh          [raw] old scale (1 cm); CPF_dxyRes_asinh (0.02 cm) is used
+         # - CPF_svIdx              [link] row in SV; CPF_inSV is the flag input
+         # - CPF_px_glob, CPF_py_glob, CPF_pz_glob, CPF_energy_glob  [vec]
+         # - CPF_mask               mask group
+   cpf_vectors:
+      length: 48
+      vars:
+         - [CPF_px_glob, null]
+         - [CPF_py_glob, null]
+         - [CPF_pz_glob, null]
+         - [CPF_energy_glob, null]
+         - [CPF_eta_rel, null]
+         - [CPF_phi_rel, null]
+   cpf_mask:
+      length: 48
+      vars:
+         - [CPF_mask, null]
+   # ================================================== NPF (photons, neutral hadrons)
+   npf_features:
+      length: 24
+      vars:
+         - [NPF_pt_log, -0.2469, 0.9578, -10, 10]
+         - [NPF_pt_rel_log, -2.776, 0.6875, -5, 5]
+         - [NPF_energy_glob_log, 0.1745, 0.8686, -5, 5]  # 0.2% beyond +-5
+         - [NPF_isPhoton, null]
+         - [NPF_caloFraction, null]
+         - [NPF_puppiWeightNoLep, null]
+         - [NPF_eta_rel, null]
+         - [NPF_phi_rel, null]
+         - [NPF_dR_lep, null]
+         # - NPF_px_glob, NPF_py_glob, NPF_pz_glob, NPF_energy_glob  [vec]
+         # - NPF_mask               mask group
+   npf_vectors:
+      length: 24
+      vars:
+         - [NPF_px_glob, null]
+         - [NPF_py_glob, null]
+         - [NPF_pz_glob, null]
+         - [NPF_energy_glob, null]
+         - [NPF_eta_rel, null]
+         - [NPF_phi_rel, null]
+   npf_mask:
+      length: 24
+      vars:
+         - [NPF_mask, null]
+   # ================================================== LT (lost tracks)
+   lt_features:
+      length: 8
+      vars:
+         - [LT_pt_log, -0.1341, 0.6705, -5, 5]  # 0.1% beyond +-5
+         - [LT_pt_rel_log, -2.542, 0.5594, -5, 5]
+         - [LT_energy_glob_log, 0.8789, 0.6543, -5, 5]
+         - [LT_qrel, null]
+         - [LT_isChargedHadron, null]
+         - [LT_isMuon, null]
+         - [LT_fromPV, null]
+         - [LT_dz_asinh, 0.0005939, 0.3301, -5, 5]
+         - [LT_dzsig_asinh, 0.01803, 0.1811, -5, 5]
+         - [LT_dxy_asinh, -0.0005908, 0.7985, -5, 5]
+         - [LT_dxysig_asinh, -0.04364, 0.261, -5, 5]
+         - [LT_lostInnerHits, null]
+         - [LT_numberOfPixelHits, null]
+         - [LT_trackerLayersWithMeasurement, null]
+         - [LT_qoverp, 0.02795, 0.6243, -5, 5]
+         - [LT_qdotp_asinh, 0.2572, 0.6533, -5, 5]  # 0.2% beyond +-5
+         - [LT_ass, null]
+         - [LT_chi2_asinh, 2.095, 0.6, -5, 5]
+         - [LT_quality, null]
+         - [LT_eta_rel, null]
+         - [LT_phi_rel, null]
+         - [LT_dR_lep, null]
+         # - LT_px_glob, LT_py_glob, LT_pz_glob, LT_energy_glob  [vec]
+         # - LT_mask                mask group
+   lt_vectors:
+      length: 8
+      vars:
+         - [LT_px_glob, null]
+         - [LT_py_glob, null]
+         - [LT_pz_glob, null]
+         - [LT_energy_glob, null]
+         - [LT_eta_rel, null]
+         - [LT_phi_rel, null]
+   lt_mask:
+      length: 8
+      vars:
+         - [LT_mask, null]
+   # ================================================== SV (secondary vertices)
+   sv_features:
+      length: 4
+      vars:
+         - [SV_pt_log, 3.098, 0.977, -5, 5]
+         - [SV_energy_glob_log, 3.584, 0.9189, -5, 5]
+         - [SV_enratio_log, 0.4162, 1.041, -5, 5]
+         - [SV_mass_log, 0.2993, 1.253, -5, 5]
+         - [SV_d3d_asinh, 0.4493, 1.3, -5, 5]  # 0.1% beyond +-5
+         - [SV_d3dsig_asinh, 2.927, 0.7645, -5, 5]
+         - [SV_dxy_asinh, 0.2863, 1.701, -10, 10]
+         - [SV_dxysig_asinh, 2.924, 0.7648, -5, 5]
+         - [SV_ndof, 2.209, 0.5074, -10, 10]  # 0.2% beyond +-10
+         - [SV_chi2_log, 0.6741, 0.5825, -10, 10]
+         - [SV_cospAngle, null]
+         - [SV_nTracks, null]
+         - [SV_eta_rel, null]
+         - [SV_phi_rel, null]
+         - [SV_dR_lep, null]
+         # - SV_chi2norm            [raw] vertexNdof < 0 for 0.7%; SV_chi2_log and SV_ndof are used
+         # - SV_px_glob, SV_py_glob, SV_pz_glob, SV_energy_glob  [vec]
+         # - SV_mask                mask group
+   sv_vectors:
+      length: 4
+      vars:
+         - [SV_px_glob, null]
+         - [SV_py_glob, null]
+         - [SV_pz_glob, null]
+         - [SV_energy_glob, null]
+         - [SV_eta_rel, null]
+         - [SV_phi_rel, null]
+   sv_mask:
+      length: 4
+      vars:
+         - [SV_mask, null]
+   # ================================================== Lepton (muon features; no ID / isolation inputs)
+   # not used: Lepton_ID_*, Lepton_ISO_*, mini/pfRelIso*, mvaId (high-level); raw alternative-track kinematics
+   # (best_/dyt_/picky_/tpfms_/tuneP_/globalTrack_/innerTrack_ eta/phi/charge): ratios to Lepton_pt would need weaver
+   lepton_features:
+      length: 1
+      vars:
+         - [Lepton_pt_log, 2.738, 1.028, -5, 5]
+         - [Lepton_energy_log, 3.349, 0.9217, -5, 5]
+         - [Lepton_eta, 0.00224, 0.7209, -5, 5]
+         - [Lepton_dxyRes_asinh, -0.001945, 1.287, -10, 10]
+         - [Lepton_dxy_sig_asinh, -0.006352, 0.6913, -5, 5]
+         - [Lepton_dzRes_asinh, 0.0001199, 1.118, -10, 10]
+         - [Lepton_dz_sig_asinh, 0.0006397, 0.4599, -5, 5]
+         - [Lepton_sip3dRes_asinh, 0.004459, 1.116, -10, 10]
+         - [Lepton_sip3d_sig_asinh, 0.04785, 0.3568, -5, 5]
+         - [Lepton_jetPtRatio, 0.7149, 2.452, -5, 5]
+         - [Lepton_jetPtRelv2_asinh, 1.19, 0.7511, -5, 5]
+         - [Lepton_jetNDauChargedMVASel, 1, 0.3333, -10, 10]  # 0.2% beyond +-10
+         - [Lepton_rho, 31.12, 0.108, -5, 5]
+         - [Lepton_segmentComp, null]
+         - [Lepton_CSCHits, 5, 0.08696, -5, 5]
+         - [Lepton_DTHits, 12, 0.05882, -5, 5]
+         - [Lepton_RPCHits, null]
+         - [Lepton_RPCLayers, null]
+         - [Lepton_isRPC, null]
+         - [Lepton_Valid_pixel, null]
+         - [Lepton_pixelLayers, null]
+         - [Lepton_tracker_layers, null]
+         - [Lepton_validFraction, null]
+         - [Lepton_expectedMatchedStations, null]
+         - [Lepton_n_MatchedStations, null]
+         - [Lepton_muonStations, null]
+         - [Lepton_stationMask, 18, 0.008734, -5, 5]
+         - [Lepton_nShowers, null]
+         - [Lepton_outerTrack_MuonHits, 27, 0.1, -5, 5]
+         - [Lepton_kink, 6.428, 0.2329, -10, 10]  # 1.4% beyond +-10
+         - [Lepton_glbKink_log, 8.724, 0.4365, -5, 5]  # 0.2% beyond +-5
+         - [Lepton_glbTrackProbability_log, -0.09893, 0.594, -5, 5]
+         - [Lepton_local_chi2, 1.164, 0.5886, -10, 10]  # 3.0% beyond +-10
+         - [Lepton_momentumChi2_log, 1.652, 1.048, -10, 10]
+         - [Lepton_trkChi2_innerTrack, 1.018, 2.172, -10, 10]  # 1.0% beyond +-10
+         - [Lepton_trkChi2_outerTrack_log, -0.06873, 1.952, -5, 5]  # 0.4% beyond +-5
+         - [Lepton_trkRelChi2, 0.3674, 3.975, -10, 10]  # 0.4% beyond +-10
+         - [Lepton_timAtIpInOutErr, 0.9459, 2.607, -5, 5]  # 0.2% beyond +-5
+         - [Lepton_global_muon, null]
+         - [Lepton_hasGlobalTrack, null]
+         - [Lepton_hasOuterTrack, null]
+         - [Lepton_hasDyt, null]
+         - [Lepton_hasPicky, null]
+         - [Lepton_hasTpfms, null]
+         - [Lepton_innerTrackAlgo, null]
+         - [Lepton_innerTrackOriginalAlgo, null]
+         - [Lepton_innerTrack_pt_log, 2.739, 1.027, -5, 5]
+         - [Lepton_innerTrack_ptErr_log, -4.281, 2.395, -5, 5]  # 0.2% beyond +-5
+         - [Lepton_outerTrack_pt_log, 2.707, 1.002, -5, 5]
+         - [Lepton_outerTrack_ptErr_log, -2.603, 2.323, -10, 10]
+         - [Lepton_globalTrack_ptErr_log, -4.323, 2.427, -5, 5]  # sentinel 0 -> 5
+         - [Lepton_tpfms_pterr_log, 0, 1.618, -5, 5]
+         - [Lepton_innerTrack_ptRatio_log, 0, 20, -5, 5]  # manual: 98.5% = 0 (pT from the inner track)
+         - [Lepton_outerTrack_ptRatio_log, -0.009676, 8.122, -10, 10]  # 1.0% beyond +-10
+         - [Lepton_globalTrack_ptRatio_log, -0.000247, 383.5, -10, 10]  # 1.7% beyond +-10
+         - [Lepton_tuneP_ptRatio, 1, 5.522, -5, 5]
+         - [Lepton_picky_ptRatio, 1, 100, -5, 5]  # manual: 0 = no refit (95%, = hasPicky 0) -> -5; refit 1 +- 0.005
+         - [Lepton_dyt_ptRatio, 1, 100, -5, 5]  # manual: 0 = no refit (95%) -> -5; refit 1 +- 0.005
+         - [Lepton_tpfms_ptRatio, 1, 100, -5, 5]  # manual: 0 = no refit (95%) -> -5; refit 1 +- 0.005
+         - [Lepton_innerTrack_sameCharge, null]
+         - [Lepton_outerTrack_sameCharge, null]
+         - [Lepton_globalTrack_sameCharge, null]
+         - [Lepton_tuneP_sameCharge, null]
+         - [Lepton_picky_sameCharge, null]
+         - [Lepton_dyt_sameCharge, null]
+         - [Lepton_tpfms_sameCharge, null]
+         - [Lepton_tuneP_muonHits, 0, 0.09524, -5, 5]
+         - [Lepton_picky_muonHits, 0, 0.09091, -5, 5]
+         - [Lepton_dyt_muonHits, 0, 0.125, -5, 5]
+         - [Lepton_tpfms_muonHits, null]
+         - [Lepton_stationMask_DT1, null]
+         - [Lepton_stationMask_DT2, null]
+         - [Lepton_stationMask_DT3, null]
+         - [Lepton_stationMask_DT4, null]
+         - [Lepton_stationMask_CSC1, null]
+         - [Lepton_stationMask_CSC2, null]
+         - [Lepton_stationMask_CSC3, null]
+         - [Lepton_stationMask_CSC4, null]
+         - [Lepton_kink_log, 1.861, 1.652, -5, 5]  # 0.3% beyond +-5
+         - [Lepton_local_chi2_log, 0.1521, 0.7937, -5, 5]  # 0.3% beyond +-5
+         - [Lepton_trkChi2, 1.032, 2.438, -10, 10]  # 1.6% beyond +-10
+   lepton_vectors:
+      length: 1
+      vars:
+         - [Lepton_px, null]
+         - [Lepton_py, null]
+         - [Lepton_pz, null]
+         - [Lepton_energy, null]
+         - [Lepton_veta, null]
+         - [Lepton_vphi, null]
+   lepton_mask:
+      length: 1
+      vars:
+         - [Lepton_mask, null]
+
+labels:
+   type: custom
+   value:
+      # class index: codes 1,2 prompt | 3 tau | 4,5 b | 6 c | 7-10 fake (conversion merged: 0.01 % of muons)
+      _label_: np.array([-1, 0, 0, 1, 2, 2, 3, 4, 4, 4, 4])[ak.to_numpy(Lepton_genCategory).astype('int64')]
+      # dressed: target log(Lepton_genDressedPt / Lepton_pt), prompt (codes 1,2) with Lepton_genDressedPt > 0; weight flat in log(Lepton_genDressedPt),
+      # 20 bins 5-1000 GeV, cap 10, mean 1 (scripts/v5aux_reg_weights.py --gen Lepton_genDressedPt, every 10th file, 23708944 prompt muons)
+      reg_target_dressed: np.where((ak.to_numpy(Lepton_genCategory) <= 2) & (ak.to_numpy(Lepton_genDressedPt) > 0), np.log(np.maximum(ak.to_numpy(Lepton_genDressedPt), 1e-3) / ak.to_numpy(Lepton_pt)), 0).astype('float32')
+      reg_weight_dressed: np.where((ak.to_numpy(Lepton_genCategory) <= 2) & (ak.to_numpy(Lepton_genDressedPt) > 0), np.array([0.8634, 0.9186, 1.13, 1.25, 1.115, 0.8314, 0.5778, 0.4074, 0.4215, 0.7879, 1.239, 2.115, 4.07, 8.655, 10, 10, 10, 10, 10, 10])[np.clip(np.digitize(ak.to_numpy(Lepton_genDressedPt), [5, 6.517, 8.493, 11.07, 14.43, 18.8, 24.51, 31.94, 41.63, 54.25, 70.71, 92.16, 120.1, 156.5, 204, 265.9, 346.6, 451.7, 588.7, 767.3, 1000]) - 1, 0, 19)], 0).astype('float32')
+      # bare (after FSR): target log(Lepton_genPt / Lepton_pt), prompt (codes 1,2) with Lepton_genPt > 0; weight flat in log(Lepton_genPt),
+      # 20 bins 5-1000 GeV, cap 10, mean 1 (scripts/v5aux_reg_weights.py --gen Lepton_genPt, every 10th file, 23791595 prompt muons)
+      reg_target_bare: np.where((ak.to_numpy(Lepton_genCategory) <= 2) & (ak.to_numpy(Lepton_genPt) > 0), np.log(np.maximum(ak.to_numpy(Lepton_genPt), 1e-3) / ak.to_numpy(Lepton_pt)), 0).astype('float32')
+      reg_weight_bare: np.where((ak.to_numpy(Lepton_genCategory) <= 2) & (ak.to_numpy(Lepton_genPt) > 0), np.array([0.8582, 0.9176, 1.126, 1.239, 1.1, 0.821, 0.5734, 0.408, 0.4279, 0.7981, 1.258, 2.154, 4.158, 8.842, 10, 10, 10, 10, 10, 10])[np.clip(np.digitize(ak.to_numpy(Lepton_genPt), [5, 6.517, 8.493, 11.07, 14.43, 18.8, 24.51, 31.94, 41.63, 54.25, 70.71, 92.16, 120.1, 156.5, 204, 265.9, 346.6, 451.7, 588.7, 767.3, 1000]) - 1, 0, 19)], 0).astype('float32')
+      # pre-FSR: target log(Lepton_genPreFSRPt / Lepton_pt), prompt (codes 1,2) with Lepton_genPreFSRPt > 0; weight flat in log(Lepton_genPreFSRPt),
+      # 20 bins 5-1000 GeV, cap 10, mean 1 (scripts/v5aux_reg_weights.py --gen Lepton_genPreFSRPt, every 10th file, 23791595 prompt muons)
+      reg_target_prefsr: np.where((ak.to_numpy(Lepton_genCategory) <= 2) & (ak.to_numpy(Lepton_genPreFSRPt) > 0), np.log(np.maximum(ak.to_numpy(Lepton_genPreFSRPt), 1e-3) / ak.to_numpy(Lepton_pt)), 0).astype('float32')
+      reg_weight_prefsr: np.where((ak.to_numpy(Lepton_genCategory) <= 2) & (ak.to_numpy(Lepton_genPreFSRPt) > 0), np.array([0.8528, 0.9442, 1.157, 1.277, 1.134, 0.8408, 0.5797, 0.4048, 0.4138, 0.7762, 1.221, 2.084, 4.014, 8.542, 10, 10, 10, 10, 10, 10])[np.clip(np.digitize(ak.to_numpy(Lepton_genPreFSRPt), [5, 6.517, 8.493, 11.07, 14.43, 18.8, 24.51, 31.94, 41.63, 54.25, 70.71, 92.16, 120.1, 156.5, 204, 265.9, 346.6, 451.7, 588.7, 767.3, 1000]) - 1, 0, 19)], 0).astype('float32')
+
+observers:
+   - event_no
+   - Lepton_pt
+   - Lepton_eta
+   - Lepton_charge
+   - Lepton_genCategory
+   - Lepton_genCatChargeFlip
+   - Lepton_genPt
+   - Lepton_genDressedPt
+   - Lepton_genPreFSRPt
+   - Lepton_genChargeFlip
+   - Lepton_ID_promptMVA
+   - Lepton_ID_mvaMuID_WP
+   - Lepton_ID_PNet_prompt
+   - Lepton_ID_PNet_heavy
+   - Lepton_ID_PNet_light
+   - Lepton_ID_PNet_tau
+   - Lepton_phi
+   - Lepton_miniPFRelIso_all
+   - Lepton_sip3d_sig
+   - Lepton_dxy
+   - Lepton_dz
+   - luminosityBlock
+   - Lepton_ID_looseId
+   - Lepton_ID_mediumId
+   - Lepton_ID_mediumPromptId
+   - Lepton_ID_tightId
+   - Lepton_ID_softMvaRun3
+   - Lepton_ID_mvaLowPt
+   - Lepton_ID_highPtId
+   - Lepton_ID_softId
+   - Lepton_ID_softMva
+   - Lepton_ID_softMvaId
+   - Lepton_ID_miniIsoId
+   - Lepton_ID_pfIsoId
+   - Lepton_mvaId

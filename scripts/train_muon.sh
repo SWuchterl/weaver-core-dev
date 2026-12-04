@@ -37,18 +37,21 @@ ARG="--run-mode train \
 "prompt_hi:${DATADIR}/*/*/prompt_ptGe35/*.parquet" \
 "prompt_lo:${DATADIR}/*/*/prompt_ptLt35/*.parquet" \
 --data-test \
-"test:TestLeptonCMSSW/tree.root" \
+"tttt:${DATADIR}/TTTT_TuneCP5_13TeV-amcatnlo-pythia8/NanoTuples-uParTv3-parTlepID-NanoAODv15_RunIISummer20UL18MiniAODv2-106X_v16-v2/*/*parquet" \
 --lr-scheduler warmup+cos \
 --optimizer adamW \
---use-amp --compile \
---prefetch-factor 15 \
+--use-amp \
+--prefetch-factor 1 \
 --samples-per-epoch $((150000 * 512 / $NGPUS)) --samples-per-epoch-val $((10000 * 512)) \
 --data-config ${config} \
 --model-prefix model/${PREFIX}/net \
 --tensorboard muon_${model}_{auto}${suffix} \
 --predict-output predict/$PREFIX/pred.root "
 
+# "tttt:${DATADIR}/TTTT_TuneCP5_13TeV-amcatnlo-pythia8/NanoTuples-uParTv3-parTlepID-NanoAODv15_RunIISummer20UL18MiniAODv2-106X_v16-v2/*/*parquet" \
+# "test_muon:TestLeptonCMSSW/tree.root" \
 
+# --compile
 
 if [ $RUN == "dryrun" ]; then
     echo "Dryrun mode"

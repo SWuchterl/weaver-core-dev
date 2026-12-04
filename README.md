@@ -1,6 +1,7 @@
 # NOTE
 This repo is not an organized framework but just a backup of a local directory
 starting from the https://github.com/hqucms/weaver-core
+Lepton ID (ParT, electron and muon): see [README_LeptonID.md](README_LeptonID.md).
 
 # Weaver
 
