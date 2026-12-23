@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: session-l40s
+  labels:
+    home: "afs" 
+    mount-eos: "true" 
+    mount-cvmfs: "true" 
+    mount-afs: "true" 
+spec:
+  containers:
+  - name: container
+    image: registry.cern.ch/ngt/lxplus-like:9
+    # image: gitlab-registry.cern.ch/ml_l1/ops/docker-images/mamba_jettagger:latest
+    # image: gitlab-registry.cern.ch/ml_l1/ops/docker-images/mamba_jettagger:latest-gpu 
+    # command: ["/usr/bin/tini", "--", "sleep", "infinity"] 
+    command: ["sleep", "infinity"] 
+    resources:
+      limits:
+        nvidia.com/gpu: 1
+  nodeSelector:
+    nvidia.com/gpu.product: NVIDIA-L40S

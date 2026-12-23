@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: session-multi2h100nvl
+  labels:
+    home: "afs" 
+    mount-eos: "true" 
+    mount-cvmfs: "true" 
+    mount-afs: "true" 
+spec:
+  containers:
+  - name: container
+    image: registry.cern.ch/ngt/lxplus-like:9
+    # image: gitlab-registry.cern.ch/ml_l1/ops/docker-images/mamba_jettagger:latest
+    # image: gitlab-registry.cern.ch/ml_l1/ops/docker-images/mamba_jettagger:latest-gpu 
+    # command: ["/usr/bin/tini", "--", "sleep", "infinity"] 
+    command: ["sleep", "infinity"] 
+    resources:
+      limits:
+        nvidia.com/gpu: 2
+  nodeSelector:
+    # kubernetes.io/hostname: ngt-003-h100-nvl--a7bux45qtxll-node-4 
+    # kubernetes.io/hostname: ngt-003-h100-nvl--rnmcnohij2v7-node-3 
+    #nvidia.com/gpu.product: NVIDIA-H100-NVL
+     nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
